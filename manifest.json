@@ -1,0 +1,9 @@
+{
+  "name": "ใบสั่ง (BaiSang) by Monte",
+  "short_name": "ใบสั่ง",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1d4ed8",
+  "lang": "th"
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>ใบสั่ง (BaiSang) by Monte · V.1.03.01</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#2563eb;--danger:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  #app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  h1{font-size:20px;margin:8px 0 12px} h2{font-size:17px;margin:12px 0 8px}
+  input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font-size:15px;margin:4px 0 10px;font-family:inherit}
+  button{font-family:inherit;font-size:15px;border:0;border-radius:14px;padding:12px 14px;background:var(--brand);color:#fff;width:100%;margin:4px 0;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.small{width:auto;padding:8px 10px;font-size:13px}
+  .muted{color:var(--muted);font-size:13px} .err{color:var(--danger);font-size:13px;min-height:18px}
+  .row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0} .grow{flex:1;min-width:0}
+  .chip{font-size:12px;padding:3px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3}
+  .chip.warn{background:#fef3c7;color:#92400e}
+  .logo{font-weight:800;font-size:22px;color:var(--brand);text-align:center;margin:24px 0 4px}
+  .tag{text-align:center;color:var(--muted);font-size:13px;margin-bottom:16px}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

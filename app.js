@@ -1,0 +1,193 @@
+/* BaiSang phase 1: login, company, invites, role assignment.
+   Auth: Neon Auth (Better Auth endpoints). Data: Neon Data API with RLS; every write goes through RPC functions. */
+(function () {
+  const C = window.BAISANG;
+  const app = document.getElementById('app');
+  const S = { user: null, token: null, memberships: [], current: null, members: [], invites: [] };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ROLE = { owner:'เจ้าของ', admin:'แอดมิน', requester:'แม่ครัว (ผู้สั่งซื้อ)', buyer:'คนไปซื้อของ' };
+
+  /* ---------- auth (Better Auth via Neon Auth) ---------- */
+  async function authCall(method, path, body) {
+    const r = await fetch(C.AUTH_URL + path, {
+      method, credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
+    if (!r.ok) throw new Error((data && (data.message || data.error && data.error.message)) || ('HTTP ' + r.status));
+    return data;
+  }
+  async function loadSession() {
+    const s = await authCall('GET', '/get-session').catch(() => null);
+    if (!s || !s.user) return false;
+    S.user = s.user;
+    const t = await authCall('GET', '/token').catch(() => null);
+    S.token = t && t.token;
+    return !!S.token;
+  }
+
+  /* ---------- data (Neon Data API, JWT in Authorization) ---------- */
+  async function api(path, opts = {}) {
+    const r = await fetch(C.DATA_URL + path, {
+      ...opts,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token, ...(opts.headers || {}) }
+    });
+    if (!r.ok) { let m = 'HTTP ' + r.status; try { m = (await r.json()).message || m; } catch (_) {} throw new Error(m); }
+    return r.status === 204 ? null : r.json();
+  }
+  const rpc = (name, body) => api('/rpc/' + name, { method: 'POST', body: JSON.stringify(body || {}) });
+  const enc = encodeURIComponent;
+
+  async function refresh() {
+    await rpc('ensure_profile', { p_email: S.user.email || '', p_name: S.user.name || '' });
+    S.memberships = await api('/memberships?select=org_id,role,display_name,organizations(name)&user_id=eq.' + enc(S.user.id));
+    if (S.memberships.length && !S.current) S.current = S.memberships[0];
+    if (S.current) S.current = S.memberships.find(m => m.org_id === S.current.org_id) || S.memberships[0];
+  }
+  async function loadTeam() {
+    S.members = await api('/memberships?select=user_id,display_name,role&org_id=eq.' + enc(S.current.org_id) + '&order=joined_at');
+    S.invites = await api('/invites?select=code,expires_at&org_id=eq.' + enc(S.current.org_id) + '&used_at=is.null&order=created_at.desc');
+  }
+
+  /* ---------- screens ---------- */
+  function shell(inner) {
+    app.innerHTML = `<div class="logo">ใบสั่ง</div><div class="tag">สั่งของไว ซื้อครบตามลิสต์ ปิดบิลรายจ่ายจบในที่เดียว</div>${inner}<div class="foot">${C.VERSION}</div>`;
+  }
+  function loginScreen(msg = '') {
+    shell(`<div class="card">
+      <h2>เข้าสู่ระบบ</h2>
+      <input id="em" type="email" placeholder="อีเมล" autocomplete="email">
+      <input id="pw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+      <div class="err" id="err">${esc(msg)}</div>
+      <button id="btnLogin">เข้าสู่ระบบ</button>
+      <button class="ghost" id="btnGoogle">เข้าด้วย Google</button>
+      <button class="ghost" id="btnSignup">สมัครใหม่</button>
+    </div>`);
+    const err = m => (document.getElementById('err').textContent = m);
+    document.getElementById('btnLogin').onclick = async () => {
+      try { await authCall('POST', '/sign-in/email', { email: em.value.trim(), password: pw.value }); await start(); }
+      catch (e) { err(e.message); }
+    };
+    document.getElementById('btnSignup').onclick = () => signupScreen();
+    document.getElementById('btnGoogle').onclick = async () => {
+      try { const r = await authCall('POST', '/sign-in/social', { provider: 'google', callbackURL: location.href }); location.href = r.url; }
+      catch (e) { err(e.message); }
+    };
+    const em = document.getElementById('em'), pw = document.getElementById('pw');
+  }
+  function signupScreen() {
+    shell(`<div class="card">
+      <h2>สมัครสมาชิก</h2>
+      <input id="nm" placeholder="ชื่อที่แสดง">
+      <input id="em" type="email" placeholder="อีเมล" autocomplete="email">
+      <input id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)" autocomplete="new-password">
+      <div class="err" id="err"></div>
+      <button id="btnSign">สมัครสมาชิก</button>
+      <button class="ghost" id="btnBack">กลับไปเข้าสู่ระบบ</button>
+    </div>`);
+    document.getElementById('btnBack').onclick = () => loginScreen();
+    document.getElementById('btnSign').onclick = async () => {
+      try {
+        await authCall('POST', '/sign-up/email', { name: nm.value.trim(), email: em.value.trim(), password: pw.value });
+        await start();
+      } catch (e) { document.getElementById('err').textContent = e.message; }
+    };
+    const nm = document.getElementById('nm'), em = document.getElementById('em'), pw = document.getElementById('pw');
+  }
+  function onboardingScreen(msg = '') {
+    shell(`<div class="card">
+      <h2>เริ่มต้นใช้งาน</h2>
+      <p class="muted">ผู้สร้างบริษัทคนแรกจะเป็นเจ้าของ หรือถ้ามีรหัสเชิญแล้วให้เข้าร่วมด้วยรหัส</p>
+      <h2>สร้างบริษัทใหม่</h2>
+      <input id="cn" placeholder="ชื่อบริษัท / ร้าน">
+      <select id="ct"><option>ร้านอาหาร</option><option>ร้านค้าปลีก</option><option>โรงงาน / ผลิต</option><option>อื่นๆ</option></select>
+      <button id="btnCreate">สร้างบริษัท</button>
+      <h2>เข้าร่วมด้วยรหัสเชิญ</h2>
+      <input id="ic" placeholder="INV-XXXXXXXX">
+      <button class="ghost" id="btnJoin">เข้าร่วม</button>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button class="ghost" id="btnOut">ออกจากระบบ</button>
+    </div>`);
+    const err = m => (document.getElementById('err').textContent = m);
+    document.getElementById('btnCreate').onclick = async () => {
+      try { await rpc('create_organization', { p_name: cn.value, p_type: ct.value, p_phone: '', p_address: '' }); await start(); }
+      catch (e) { err(e.message); }
+    };
+    document.getElementById('btnJoin').onclick = async () => {
+      try { await rpc('join_with_invite', { p_code: ic.value }); await start(); }
+      catch (e) { err(e.message); }
+    };
+    document.getElementById('btnOut').onclick = signOut;
+    const cn = document.getElementById('cn'), ct = document.getElementById('ct'), ic = document.getElementById('ic');
+  }
+  function waitingScreen() {
+    shell(`<div class="card">
+      <h2>${esc(S.current.organizations.name)}</h2>
+      <p>รอเจ้าของหรือแอดมินกำหนดบทบาทให้คุณ</p>
+      <p class="muted">เมื่อได้รับบทบาทแล้ว กดปุ่มด้านล่างเพื่อรีเฟรช</p>
+      <button id="btnRefresh">รีเฟรช</button>
+      <button class="ghost" id="btnOut">ออกจากระบบ</button>
+    </div>`);
+    document.getElementById('btnRefresh').onclick = start;
+    document.getElementById('btnOut').onclick = signOut;
+  }
+  async function homeScreen() {
+    const boss = ['owner', 'admin'].includes(S.current.role);
+    await loadTeam();
+    const orgs = S.memberships.length > 1 ? `<select id="sw">${S.memberships.map(m => `<option value="${m.org_id}" ${m.org_id === S.current.org_id ? 'selected' : ''}>${esc(m.organizations.name)}</option>`).join('')}</select>` : '';
+    const members = S.members.map(m => {
+      const isMe = m.user_id === S.user.id;
+      let action = '';
+      if (boss && m.role !== 'owner' && !isMe) {
+        action = `<select data-role="${m.user_id}" class="small"><option value="">— ยังไม่กำหนด —</option>${['requester','buyer','admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${ROLE[r]}</option>`).join('')}</select>`;
+      }
+      const label = m.role ? ROLE[m.role] : '<span class="chip warn">รอกำหนดบทบาท</span>';
+      return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}</div>`;
+    }).join('');
+    const invites = S.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
+    shell(`<div class="card">
+        <h2>${esc(S.current.organizations.name)}</h2>
+        <div class="muted">บทบาทของคุณ: ${esc(ROLE[S.current.role] || '')}</div>
+        ${orgs}
+      </div>
+      ${boss ? `<div class="card"><h2>ทีม (${S.members.length})</h2>${members}</div>
+        <div class="card"><h2>เชิญสมาชิก</h2><p class="muted">สร้างรหัสให้ผู้ถูกเชิญ แล้วกรอกที่หน้า “เข้าร่วมด้วยรหัสเชิญ” หลังจากนั้นกำหนดบทบาทที่รายชื่อด้านบน</p>
+        <button id="btnInvite">สร้างรหัสเชิญ</button><div id="newCode"></div><h2>รหัสที่ใช้ได้</h2>${invites}</div>` :
+        `<div class="card"><p>หน้าจอของ${esc(ROLE[S.current.role])} กำลังอยู่ในขั้นตอนถัดไป (เฟส 2)</p></div>`}
+      <div class="card"><button class="ghost" id="btnOut">ออกจากระบบ</button></div>`);
+    if (boss) {
+      document.getElementById('btnInvite').onclick = async () => {
+        try { const code = await rpc('create_invite', { p_org: S.current.org_id }); document.getElementById('newCode').innerHTML = `<div class="card"><b>${esc(code)}</b></div>`; await start(); }
+        catch (e) { alert(e.message); }
+      };
+      app.querySelectorAll('select[data-role]').forEach(sel => sel.onchange = async () => {
+        if (!sel.value) return;
+        try { await rpc('set_member_role', { p_org: S.current.org_id, p_user: sel.dataset.role, p_role: sel.value }); await start(); }
+        catch (e) { alert(e.message); }
+      });
+    }
+    const sw = document.getElementById('sw');
+    if (sw) sw.onchange = () => { S.current = S.memberships.find(m => m.org_id === sw.value); start(); };
+    document.getElementById('btnOut').onclick = signOut;
+  }
+  async function signOut() {
+    await authCall('POST', '/sign-out').catch(() => {});
+    Object.assign(S, { user: null, token: null, memberships: [], current: null, members: [], invites: [] });
+    loginScreen();
+  }
+
+  /* ---------- router ---------- */
+  async function start() {
+    try {
+      if (!(await loadSession())) return loginScreen();
+      await refresh();
+      if (!S.memberships.length || !S.current) return onboardingScreen();
+      if (!S.current.role) return waitingScreen();
+      return homeScreen();
+    } catch (e) {
+      onboardingScreen(e.message);
+    }
+  }
+  start();
+})();
