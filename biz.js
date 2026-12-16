@@ -84,7 +84,7 @@
   function groupList(items, rowFn) {
     const g = groupBy(items, mainOf);
     return MAINS.concat(['อื่นๆ']).filter(m => g[m]).map(m =>
-      `<div class="mainhead">${ic(MAIN_ICON[m] || 'pack', '', 16)}${esc(m)}</div>` + g[m].map(rowFn).join('')
+      `<div class="grp"><div class="mainhead">${ic(MAIN_ICON[m] || 'pack', '', 16)}${esc(m)}</div><div class="rows">${g[m].map(rowFn).join('')}</div></div>`
     ).join('');
   }
   const findItem = id => D.items.find(x => x.id === id) || D.subItems.find(x => x.id === id);
