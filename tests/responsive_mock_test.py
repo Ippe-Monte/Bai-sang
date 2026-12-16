@@ -8,7 +8,7 @@ results = []
 def check(n, ok): results.append(ok); print('PASS' if ok else 'FAIL', n)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-    for w, h, label in [(360, 800, 'phone'), (768, 1024, 'tablet'), (1280, 800, 'desktop')]:
+    for w, h, label in [(360,800,'phone'),(412,915,'phone-large'),(600,900,'tablet-edge'),(768,1024,'tablet-portrait'),(820,1180,'tablet-ipad'),(950,800,'tablet-landscape'),(951,800,'rail-start'),(1024,768,'tablet-landscape-2'),(1280,800,'desktop'),(1440,900,'desktop-wide'),(768,1024,'tablet-portrait-2')]:
         for role in ['owner', 'requester']:
             pg = b.new_context(viewport={'width': w, 'height': h}).new_page()
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -16,12 +16,10 @@ with sync_playwright() as p:
             pg.goto('http://127.0.0.1:8765/index.html'); pg.wait_for_selector('#biz', timeout=8000)
             check(f'{label} {w}px {role}: no horizontal scroll', pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
             nav = pg.evaluate("(() => { const r = document.querySelector('nav.bottom').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })()")
-            if w >= 1000:
-                check(f'{label} {role}: side menu on the left', nav[0] == 0 and nav[2] <= 220)
-            else:
-                check(f'{label} {role}: bottom menu across the screen', nav[1] > h / 2 and nav[2] >= min(w, 440) - 2)
             check(f'{label} {role}: no page errors', not errs)
             pg.screenshot(path=f'/home/claude/build/t2/resp_{label}_{role}.png')
+            mode_ok = (nav[2] >= min(w,440)-2 and nav[1] > h/2) if w <= 950 else (nav[0] == 0 and nav[2] <= 220)
+            check(f'{label} {role}: nav mode matches width', mode_ok)
             pg.close()
     b.close()
 print(f'{sum(results)}/{len(results)} passed'); sys.exit(0 if all(results) else 1)

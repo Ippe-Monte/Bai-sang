@@ -112,22 +112,32 @@ body[data-theme=dark] .ic-chip{color:#93c5fd}
   .biz{max-width:760px;padding:20px 24px 150px}
   .rows{grid-template-columns:1fr 1fr}
   .bottombar{width:760px;max-width:100vw}
+  .bottom{max-width:760px}
   .sheet{max-width:560px;border-radius:20px;margin-bottom:auto;align-self:center}
   .overlay{align-items:center}
   .stat-row{grid-template-columns:repeat(2,1fr)}
 }
-@media (min-width:1000px){
-  .biz{max-width:1120px;margin:0 0 0 224px;padding:24px 32px 40px}
+@media (min-width:951px){
+  .biz{max-width:1120px;margin:0 0 0 72px;padding:24px 28px 40px}
   .rows{grid-template-columns:1fr 1fr 1fr}
-  .bottom{left:0;top:0;bottom:0;transform:none;width:208px;max-width:none;height:100vh;display:flex !important;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:16px 10px;border-top:0;border-right:1px solid var(--line);gap:4px}
-  .bottom button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px 14px;border-radius:14px;width:100%}
+  .bottom{left:0;top:0;bottom:0;transform:none;width:72px;max-width:none;height:100vh;display:flex !important;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:16px 8px;border-top:0;border-right:1px solid var(--line);gap:4px}
+  .bottom button{flex-direction:column;justify-content:center;gap:4px;font-size:11px;padding:10px 4px;border-radius:14px;width:100%}
   .bottom button.on{background:var(--bg);color:var(--brand);font-weight:700}
   .bottom button svg{width:20px;height:20px}
-  .bottombar{left:224px;right:0;bottom:0;width:auto;max-width:none;transform:none;padding:14px 32px}
+  .bottombar{left:72px;right:0;bottom:0;width:auto;max-width:none;transform:none;padding:14px 28px}
   .bottombar>button{max-width:320px}
-  .toast{bottom:24px;left:calc(50% + 104px)}
-  .overlay{padding-left:208px}
+  .toast{bottom:24px;left:calc(50% + 36px)}
+  .overlay{padding-left:72px}
   .pagebar h1{font-size:24px}
+}
+@media (min-width:1200px){
+  .biz{margin-left:208px;padding:24px 32px 40px}
+  .bottom{width:208px;padding:16px 10px}
+  .bottom button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px 14px;width:100%}
+  .bottom button svg{width:20px;height:20px}
+  .bottombar{left:208px}
+  .toast{left:calc(50% + 104px)}
+  .overlay{padding-left:208px}
 }
 @media (min-width:1400px){
   .biz{max-width:1280px}
