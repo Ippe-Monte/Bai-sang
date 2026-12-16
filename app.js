@@ -3,6 +3,17 @@
 (function () {
   const C = window.BAISANG;
   const app = document.getElementById('app');
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+  // password field with a show/hide eye button; one delegated handler on #app covers every screen
+  const pwField = attrs => `<div class="pw"><input class="in" type="password" ${attrs}><button type="button" class="eye" aria-label="แสดงรหัสผ่าน">${EYE}</button></div>`;
+  app.addEventListener('click', e => {
+    const b = e.target.closest('.eye'); if (!b) return;
+    const i = b.parentElement.querySelector('input'); const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.innerHTML = show ? EYE_OFF : EYE;
+    b.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+  });
   const S = { user: null, token: null, memberships: [], current: null, members: [], invites: [] };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
@@ -75,7 +86,7 @@
         <button class="g-btn" id="btnGoogle">${GOOGLE_G}เข้าสู่ระบบด้วย Google</button>
         <div class="divider">หรือใช้อีเมล</div>
         <input class="in" id="em" type="email" placeholder="อีเมล" autocomplete="email">
-        <input class="in" id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="current-password">
+        ${pwField('id="pw" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="current-password"')}
         <div class="err" id="err">${esc(msg)}</div>
         <button class="grad-btn" id="btnLogin">เข้าสู่ระบบ</button>
         <p class="forgot"><button class="linkish" id="btnForgot">ลืมรหัสผ่าน?</button></p>
@@ -124,8 +135,8 @@
     app.innerHTML = `<div class="login">
       <div class="login-top"><img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte"><h1 class="login-title">ตั้งรหัสผ่านใหม่</h1></div>
       <div class="login-card">
-        <input class="in" id="rPw" type="password" placeholder="รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password">
-        <input class="in" id="rPw2" type="password" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password">
+        ${pwField('id="rPw" placeholder="รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password"')}
+        ${pwField('id="rPw2" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password"')}
         <div class="err" id="err"></div>
         <button class="grad-btn" id="btnReset">บันทึกรหัสผ่านใหม่</button>
       </div>
@@ -147,7 +158,7 @@
       <h2>สมัครสมาชิก</h2>
       <input id="nm" placeholder="ชื่อที่แสดง">
       <input id="em" type="email" placeholder="อีเมล" autocomplete="email">
-      <input id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)" autocomplete="new-password">
+      ${pwField('id="pw" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)" autocomplete="new-password"')}
       <div class="err" id="err"></div>
       <button id="btnSign">สมัครสมาชิก</button>
       <button class="ghost" id="btnBack">กลับไปเข้าสู่ระบบ</button>
