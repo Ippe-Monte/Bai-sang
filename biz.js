@@ -1,0 +1,588 @@
+/* ใบสั่ง (BaiSang) by Monte: business screens on real data (phase 2).
+   Loaded after app.js. app.js calls window.BIZ.open(ctx) once the user has a role. */
+(function () {
+  const ICON = {
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>',
+  logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  team:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a7 7 0 0 1 14 0M16 14.5a5 5 0 0 1 6 5"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  store:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v11H4z"/><path d="M9 20v-6h6v6"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  fish:'<path d="M2 12c3.5-4.5 8-5.5 12-2.5L20 7v10l-6-2.5C10 17.5 5.5 16.5 2 12z"/><path d="M16 11h.01"/>',
+  meat:'<path d="M7 9c-2 0-3 1.5-3 3.5S6 17 9 17h7c2.5 0 4-1.5 4-4.5S18 8 15 8H9z"/><path d="M14 11h.01M11 14h.01"/>',
+  leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+  spice:'<path d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-4 2-6 5-10z"/>',
+  pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  pdf:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14h6M9 17h6"/>',
+  log:'<path d="M4 6h16M4 12h10M4 18h7"/>',
+  send:'<path d="M3 11l18-8-8 18-2-8z"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'
+};
+  const VER = window.BAISANG.VERSION;
+  const ic = (n, cls = '', size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${ICON[n] || ''}</svg>`;
+
+  const MAINS = ['อาหารทะเล', 'เนื้อสัตว์', 'ผัก', 'เครื่องปรุง', 'ของใช้'];
+  const MAIN_ICON = { 'อาหารทะเล': 'fish', 'เนื้อสัตว์': 'meat', 'ผัก': 'leaf', 'เครื่องปรุง': 'spice', 'ของใช้': 'pack' };
+  const PRIV = [['ค่าแรง', 'พนักงาน'], ['ค่าไฟ', 'สาธารณูปโภค'], ['ค่าน้ำ', 'สาธารณูปโภค'], ['ค่าโทรศัพท์', 'อินเทอร์เน็ต']];
+  const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const TABS = {
+    requester: [['list', 'ใบสั่งวันนี้', 'list'], ['master', 'คลังสินค้า', 'box'], ['profile', 'โปรไฟล์', 'user']],
+    buyer: [['market', 'ไปซื้อของ', 'cart'], ['history', 'ประวัติบิล', 'receipt'], ['profile', 'โปรไฟล์', 'user']],
+    owner: [['overview', 'ภาพรวม', 'home'], ['lists', 'ใบสั่ง', 'list'], ['expenses', 'รายจ่าย', 'receipt'], ['master', 'สินค้า Master', 'tag'], ['profile', 'โปรไฟล์', 'user']],
+  };
+  TABS.admin = TABS.owner;
+  const ROLE_LABEL = { requester: 'แม่ครัว (ผู้สั่งซื้อ)', buyer: 'คนไปซื้อของ (Blind Mode)', owner: 'เจ้าของร้าน', admin: 'แอดมิน' };
+
+  let C = null;                       // context from app.js
+  let bound = false;
+  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [] };
+  const U = { page: 'list', sub: null, q: '', mainF: 'ทั้งหมด', stF: 'all', expF: 'all', month: null, billCtx: null };
+
+  /* ---------- helpers ---------- */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => '฿' + Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const qtyTxt = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const pad = n => String(n).padStart(2, '0');
+  const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const role = () => C.org.role;
+  const isBoss = () => role() === 'owner' || role() === 'admin';
+  const mainOf = i => i.main || 'อื่นๆ';
+  const val = id => (document.getElementById(id) || {}).value || '';
+  const empty = msg => `<div class="empty">${esc(msg)}</div>`;
+  const sumOf = arr => arr.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const toast = msg => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
+  const closeSheet = () => { const o = document.getElementById('overlay'); if (o) o.remove(); };
+  function sheet(html) {
+    closeSheet();
+    const o = document.createElement('div'); o.className = 'overlay'; o.id = 'overlay';
+    o.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;
+    o.addEventListener('click', e => { if (e.target === o) closeSheet(); });
+    document.body.appendChild(o);
+  }
+  function groupBy(arr, fn) {
+    const g = {};
+    arr.forEach(x => { const k = fn(x); (g[k] = g[k] || []).push(x); });
+    return g;
+  }
+  function groupList(items, rowFn) {
+    const g = groupBy(items, mainOf);
+    return MAINS.concat(['อื่นๆ']).filter(m => g[m]).map(m =>
+      `<div class="mainhead">${ic(MAIN_ICON[m] || 'pack', '', 16)}${esc(m)}</div>` + g[m].map(rowFn).join('')
+    ).join('');
+  }
+  const findItem = id => D.items.find(x => x.id === id) || D.subItems.find(x => x.id === id);
+  const locked = i => {
+    if (isBoss()) return false;
+    if (role() === 'requester') return !!i.checked;
+    return i.status === 'completed';
+  };
+  const statusTag = i => i.status === 'completed' ? `<span class="tag ok">${fmt(i.actual)}</span>`
+    : i.status === 'pending' ? '<span class="tag warn">รอลงราคา</span>' : '';
+  const qtyField = v => `<label class="lbl">จำนวน</label><div class="stepper"><button class="ghost" data-act="step" data-d="-1">−</button><input id="qty" type="number" step="any" min="0.01" value="${esc(v)}" inputmode="decimal"><button class="ghost" data-act="step" data-d="1">+</button></div>`;
+
+  /* ---------- data ---------- */
+  async function load() {
+    const O = C.org.id;
+    await C.rpc('open_list', { p_org: O });
+    const lists = await C.api(`/shopping_lists?select=*&org_id=eq.${O}&status=eq.open`);
+    D.list = lists[0] || null;
+    D.items = D.list ? await C.api(`/shopping_items?select=*&list_id=eq.${D.list.id}&order=created_at`) : [];
+    D.master = await C.api(`/master_items?select=id,name,main,sub,unit&org_id=eq.${O}&archived=eq.false&order=main,name`);
+    D.prices = {};
+    if (isBoss()) {
+      (await C.api(`/master_prices?select=master_item_id,base_price&org_id=eq.${O}`))
+        .forEach(r => { D.prices[r.master_item_id] = r.base_price; });
+    }
+  }
+  async function pageData() {
+    const O = C.org.id;
+    if (U.page === 'history') {
+      D.hist = await C.api(`/shopping_lists?select=id,list_date,total,vat,closed_at&org_id=eq.${O}&status=eq.completed&order=closed_at.desc&limit=60`);
+    }
+    if (U.page === 'lists') {
+      D.lists = await C.api(`/shopping_lists?select=id,list_date,status,sent,vat,total&org_id=eq.${O}&order=list_date.desc,created_at.desc&limit=60`);
+      if (U.sub) D.subItems = await C.api(`/shopping_items?select=*&list_id=eq.${U.sub}&order=created_at`);
+    }
+    if (U.page === 'overview' || U.page === 'expenses') await loadMonth();
+  }
+  async function loadMonth() {
+    const m = U.month || localDate().slice(0, 7);
+    U.month = m;
+    const [y, mo] = m.split('-').map(Number);
+    const next = new Date(y, mo, 1);
+    const end = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-01`;
+    D.exp = await C.api(`/expenses?select=*&org_id=eq.${C.org.id}&expense_date=gte.${m}-01&expense_date=lt.${end}&order=expense_date.desc`);
+    if (U.page === 'overview') D.watch = await C.rpc('price_watch', { p_org: C.org.id });
+  }
+  async function refresh() {
+    try { await load(); await pageData(); } catch (e) { toast(e.message); }
+  }
+  // run a write, then reload data and re-render; closes any open sheet first
+  async function run(fn, okMsg) {
+    try { await fn(); if (okMsg) toast(okMsg); }
+    catch (e) { toast(e.message || 'ทำรายการไม่สำเร็จ'); }
+    closeSheet();
+    await refresh();
+    render();
+  }
+
+  /* ---------- sheets ---------- */
+  function itemSheet(id) {
+    const i = findItem(id); if (!i) return;
+    if (locked(i)) return sheet(`<h2>${esc(i.name)}</h2><p class="muted">รายการนี้ถูกซื้อแล้ว แก้ไขไม่ได้</p><button class="ghost block" data-act="closeSheet">ปิด</button>`);
+    sheet(`<h2>${esc(i.name)}</h2><div class="muted">${esc(mainOf(i))}${i.sub ? ' · ' + esc(i.sub) : ''}</div>
+      ${qtyField(i.qty)}
+      <div class="stack">
+        <button class="block" data-act="saveQty" data-id="${i.id}">บันทึกจำนวน</button>
+        <button class="ghost block" data-act="delItem" data-id="${i.id}">ลบรายการ</button>
+        <button class="ghost block" data-act="closeSheet">ปิด</button>
+      </div>`);
+  }
+  function addSheet(id) {
+    const m = D.master.find(x => x.id === id); if (!m) return;
+    sheet(`<h2>${esc(m.name)}</h2><div class="muted">${esc(m.sub || '')} · ${esc(m.unit)}</div>
+      ${qtyField(1)}
+      <div class="stack"><button class="block" data-act="addFromSheet" data-id="${m.id}">เพิ่มลงใบสั่งวันนี้</button>
+      <button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`);
+  }
+  function customSheet() {
+    sheet(`<h2>เพิ่มรายการพิเศษ</h2><p class="muted">สินค้าที่ไม่มีในคลัง ระบบจะบันทึกไว้ในใบสั่งวันนี้</p>
+      <label class="lbl">ชื่อสินค้า</label><input id="cName" placeholder="เช่น มะนาว">
+      <label class="lbl">หมวดหลัก</label><select id="cMain">${MAINS.map(x => `<option>${x}</option>`).join('')}</select>
+      <label class="lbl">ประเภทย่อย (ไม่บังคับ)</label><input id="cSub">
+      <label class="lbl">หน่วย</label><input id="cUnit" value="ชิ้น">
+      ${qtyField(1)}
+      <div class="stack"><button class="block" data-act="saveCustom">เพิ่มรายการ</button>
+      <button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`);
+  }
+  function priceSheet(id) {
+    const i = findItem(id); if (!i) return;
+    const base = isBoss() && i.master_item_id ? D.prices[i.master_item_id] : null;
+    const editable = isBoss() || i.status !== 'completed';
+    const body = editable
+      ? `<label class="lbl">ราคาที่จ่ายจริงรวมทั้งรายการ (บาท)</label>
+         <input id="price" type="number" step="0.01" min="0" inputmode="decimal" value="${i.actual ?? ''}">
+         <div class="stack">
+           <button class="block" data-act="savePrice" data-id="${i.id}">บันทึกราคา</button>
+           ${i.checked ? `<button class="ghost block" data-act="untick" data-id="${i.id}">ยกเลิกการซื้อ</button>` : ''}
+           <button class="ghost block" data-act="closeSheet">ลงราคาทีหลัง</button>
+         </div>`
+      : `<p class="muted">ลงราคาแล้ว ${fmt(i.actual)} แก้ไขไม่ได้</p><button class="ghost block" data-act="closeSheet">ปิด</button>`;
+    sheet(`<h2>${esc(i.name)}</h2><div class="muted">จำนวน ${qtyTxt(i.qty)} ${esc(i.unit)}${base != null ? ' · ราคาตั้งต้น ' + fmt(base) : ''}</div>${body}`);
+  }
+  function masterSheet(id) {
+    const m = id ? D.master.find(x => x.id === id) : null;
+    const base = m && D.prices[m.id] != null ? D.prices[m.id] : '';
+    sheet(`<h2>${m ? 'แก้ไขสินค้า Master' : 'สินค้า Master ใหม่'}</h2>
+      <label class="lbl">ชื่อสินค้า</label><input id="mName" value="${esc(m ? m.name : '')}">
+      <label class="lbl">หมวดหลัก</label><select id="mMain">${MAINS.map(x => `<option ${m && m.main === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <label class="lbl">ประเภทย่อย</label><input id="mSub" value="${esc((m && m.sub) || '')}">
+      <label class="lbl">หน่วย</label><input id="mUnit" value="${esc(m ? m.unit : 'ชิ้น')}">
+      <label class="lbl">ราคาตั้งต้น (บาท)</label><input id="mBase" type="number" step="0.01" min="0" inputmode="decimal" value="${base}">
+      <div class="stack"><button class="block" data-act="saveMaster" data-id="${m ? m.id : ''}">บันทึก</button>
+      <button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`);
+  }
+  function expSheet() {
+    const opts = PRIV.map(([t, s]) => `<option data-sub="${esc(s)}">${esc(t)}</option>`).join('') + '<option data-sub="อื่นๆ">อื่นๆ</option>';
+    sheet(`<h2>บันทึกรายจ่ายลับ</h2><p class="muted">เห็นได้เฉพาะเจ้าของและแอดมิน</p>
+      <label class="lbl">หมวด</label><select id="eCat">${opts}</select>
+      <label class="lbl">ชื่อรายการ (ไม่บังคับ)</label><input id="eTitle" placeholder="เช่น ค่าไฟเดือนนี้">
+      <label class="lbl">จำนวนเงิน (บาท)</label><input id="eAmt" type="number" step="0.01" min="0" inputmode="decimal">
+      <label class="lbl">วันที่</label><input id="eDate" type="date" value="${localDate()}">
+      <div class="stack"><button class="block" data-act="saveExp">บันทึก</button>
+      <button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`);
+  }
+
+  /* ---------- bill ---------- */
+  function totals(items, vat) {
+    const sub = items.reduce((s, i) => s + (i.actual != null ? Number(i.actual) : 0), 0);
+    const v = vat ? Math.round(sub * 0.07 * 100) / 100 : 0;
+    return { sub, vat: v, total: Math.round((sub + v) * 100) / 100 };
+  }
+  function billHtml(L, items) {
+    const t = totals(items, !!L.vat);
+    const rows = groupList(items, i => `<div class="li"><div class="grow"><b>${esc(i.name)}</b><div class="muted">${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
+      <div>${i.actual == null ? '<span class="muted">รอลงราคา</span>' : fmt(i.actual)}</div></div>`);
+    return `<h2>สรุปบิล · ${esc(L.list_date)}</h2>${rows || '<p class="muted">ยังไม่มีรายการ</p>'}
+      <div class="sumrow"><span>ยอดก่อนภาษี</span><b>${fmt(t.sub)}</b></div>
+      <div class="sumrow"><span>${L.vat ? 'VAT 7%' : 'ไม่มี VAT'}</span><b>${L.vat ? fmt(t.vat) : '-'}</b></div>
+      <div class="sumrow big"><span>ยอดรวม</span><b>${fmt(t.total)}</b></div>`;
+  }
+  function openBill(L, items, readonly) {
+    if (!L) return toast('ไม่พบใบสั่งนี้');
+    U.billCtx = { L, items };
+    const canAct = !readonly && (role() === 'buyer' || isBoss()) && L.status === 'open';
+    sheet(`${billHtml(L, items)}
+      <div class="stack">
+        ${canAct ? `<button class="ghost block" data-act="toggleVat" data-id="${L.id}">${L.vat ? 'เอา VAT ออก' : 'คิด VAT 7%'}</button>` : ''}
+        ${canAct ? `<button class="block" data-act="closeList" data-id="${L.id}">ปิดงานและลงรายจ่าย</button>` : ''}
+        <button class="ghost block" data-act="pdf">ดาวน์โหลดบิล PDF</button>
+        <button class="ghost block" data-act="closeSheet">ปิด</button>
+      </div>`);
+  }
+  /* minimal PDF 1.4 writer and bill image (same layout as the approved mockup) */
+  function drawBillCanvas(L, items) {
+    const groups = Object.entries(groupBy(items, mainOf));
+    const rows = groups.reduce((n, [, a]) => n + 1 + a.length, 0) || 1;
+    const W = 620, H = 330 + rows * 34 + 170;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const F = px => `${px}px "Noto Sans Thai", Tahoma, Arial, sans-serif`;
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0F172A'; g.textAlign = 'center';
+    g.font = F(28); g.fillText(C.org.name, W / 2, 60);
+    g.fillStyle = '#64748B'; g.font = F(16); g.fillText('บิลรายจ่าย · ใบสั่งวันที่ ' + L.list_date + ' · ' + VER, W / 2, 92);
+    let y = 130;
+    g.strokeStyle = '#CBD5E1'; g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); y += 30;
+    g.fillStyle = '#334155'; g.font = F(16); g.textAlign = 'left';
+    g.fillText('รายการ', 40, y); g.textAlign = 'right'; g.fillText('จำนวน', W - 170, y); g.fillText('ยอด (บาท)', W - 40, y); y += 14;
+    g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); y += 24;
+    groups.forEach(([main, arr]) => {
+      g.fillStyle = '#0F172A'; g.font = F(17); g.textAlign = 'left'; g.fillText(main, 40, y); y += 34;
+      arr.forEach(i => {
+        g.fillStyle = '#0F172A'; g.font = F(16); g.textAlign = 'left';
+        g.fillText('  ' + i.name + (i.actual == null ? ' (รอลงราคา)' : ''), 40, y);
+        g.textAlign = 'right'; g.fillText(qtyTxt(i.qty) + ' ' + i.unit, W - 170, y);
+        g.fillText(i.actual == null ? '-' : fmt(i.actual).replace('฿', ''), W - 40, y);
+        y += 34;
+      });
+    });
+    const t = totals(items, !!L.vat);
+    y += 10; g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); y += 34;
+    g.fillStyle = '#0F172A'; g.font = F(17); g.textAlign = 'left';
+    g.fillText('ยอดก่อนภาษี', 40, y); g.textAlign = 'right'; g.fillText(fmt(t.sub), W - 40, y); y += 32;
+    g.textAlign = 'left'; g.fillText(L.vat ? 'VAT 7%' : 'ไม่มี VAT', 40, y); g.textAlign = 'right'; g.fillText(L.vat ? fmt(t.vat) : '-', W - 40, y); y += 36;
+    g.font = F(22); g.textAlign = 'left'; g.fillText('ยอดรวม', 40, y); g.textAlign = 'right'; g.fillText(fmt(t.total), W - 40, y);
+    g.fillStyle = '#94A3B8'; g.font = F(12); g.textAlign = 'center'; g.fillText('สร้างจากแอป ใบสั่ง (BaiSang by Monte)', W / 2, H - 30);
+    return c;
+  }
+  /* ---- minimal PDF 1.4 writer: one page, one JPEG image ---- */
+function makePdf(jpegBytes, W, H){
+  const enc = s => new TextEncoder().encode(s);
+  const o1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  const o2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
+  const o3 = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`;
+  const o4h = `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`;
+  const o4t = '\nendstream\nendobj\n';
+  const content = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  const o5 = `5 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`;
+  const head = enc('%PDF-1.4\n');
+  const segs = [enc(o1), enc(o2), enc(o3), enc(o4h), jpegBytes, enc(o4t), enc(o5)];
+  let pos = head.length; const offs = [];
+  offs.push(pos); pos += segs[0].length;
+  offs.push(pos); pos += segs[1].length;
+  offs.push(pos); pos += segs[2].length;
+  offs.push(pos); pos += segs[3].length + segs[4].length + segs[5].length;
+  offs.push(pos); pos += segs[6].length;
+  let xref = 'xref\n0 6\n0000000000 65535 f \n';
+  offs.forEach(o => { xref += String(o).padStart(10,'0') + ' 00000 n \n'; });
+  const tail = enc(xref + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`);
+  const all = [head, ...segs, tail];
+  const total = all.reduce((s,p)=>s+p.length, 0);
+  const out = new Uint8Array(total); let o = 0;
+  all.forEach(p => { out.set(p, o); o += p.length; });
+  return new Blob([out], {type:'application/pdf'});
+}
+  function downloadBill() {
+    const { L, items } = U.billCtx;
+    const c = drawBillCanvas(L, items);
+    const b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    const url = URL.createObjectURL(makePdf(bytes, c.width, c.height));
+    const a = document.createElement('a'); a.href = url; a.download = 'BaiSang-bill-' + L.list_date + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  /* ---------- pages ---------- */
+  function pgList() {
+    const L = D.list, items = D.items;
+    const sent = !!(L && L.sent);
+    const inList = new Set(items.map(i => i.master_item_id));
+    const chips = D.master.filter(m => !inList.has(m.id)).slice(0, 12)
+      .map(m => `<button class="add-chip" data-act="quickAdd" data-id="${m.id}">${ic('plus', '', 14)}${esc(m.name)}</button>`).join('');
+    const rows = items.length ? groupList(items, i => `<div class="li" data-act="itemSheet" data-id="${i.id}">
+        <div class="grow"><b>${esc(i.name)}</b><div class="muted">${esc(i.sub || '')}${i.sub ? ' · ' : ''}${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
+        ${i.checked ? `<span class="tag ok">${ic('lock', '', 14)}ซื้อแล้ว</span>` : ''}</div>`)
+      : empty('ยังไม่มีรายการในใบสั่งวันนี้ กดเพิ่มจากคลังหรือรายการด่วนด้านบน');
+    return `<div class="status-line"><span class="tag ${sent ? 'ok' : ''}">${sent ? 'ส่งให้คนไปซื้อแล้ว' : 'ยังไม่ส่ง'}</span></div>
+      <div class="chips">${chips || '<span class="muted">เพิ่มสินค้าทั้งหมดแล้ว</span>'}</div>
+      ${rows}
+      <div class="bottombar">
+        <button class="ghost" data-act="customSheet">+ รายการพิเศษ</button>
+        ${sent ? '' : `<button data-act="send" ${items.length ? '' : 'disabled'}>ส่งให้คนไปซื้อ</button>`}
+      </div>`;
+  }
+  function pgMaster() {
+    const q = U.q.trim().toLowerCase();
+    const list = D.master.filter(m => !q || m.name.toLowerCase().includes(q) || (m.sub || '').toLowerCase().includes(q));
+    const boss = isBoss();
+    const row = m => `<div class="li" data-act="${boss ? 'masterSheet' : 'addSheet'}" data-id="${m.id}">
+      <div class="grow"><b>${esc(m.name)}</b><div class="muted">${esc(m.sub || '')}${m.sub ? ' · ' : ''}${esc(m.unit)}</div></div>
+      ${boss ? `<div class="price">${D.prices[m.id] != null ? fmt(D.prices[m.id]) : '-'}</div>` : ''}</div>`;
+    return `<input class="search" data-input="q" placeholder="ค้นหาสินค้า" value="${esc(U.q)}">
+      ${list.length ? groupList(list, row) : empty('ไม่พบสินค้า')}
+      ${boss ? '<div class="bottombar"><button data-act="masterSheet" data-id="">+ เพิ่มสินค้า Master</button></div>' : ''}`;
+  }
+  function pgMarket() {
+    const L = D.list;
+    if (!L) return empty('ยังไม่มีใบสั่งที่เปิดอยู่');
+    const stOpts = [['all', 'ทั้งหมด'], ['unpriced', 'ยังไม่ซื้อ'], ['pending', 'รอลงราคา'], ['completed', 'ลงราคาแล้ว']];
+    const list = D.items.filter(i => (U.stF === 'all' || i.status === U.stF) && (U.mainF === 'ทั้งหมด' || mainOf(i) === U.mainF));
+    const row = i => `<div class="li buy-row">
+      <button class="tick ${i.checked ? 'on' : ''}" data-act="${locked(i) && !isBoss() ? 'priceSheet' : 'tick'}" data-id="${i.id}" aria-label="ซื้อแล้ว">${i.checked ? ic('check', '', 16) : ''}</button>
+      <div class="grow" data-act="${i.checked ? 'priceSheet' : 'tick'}" data-id="${i.id}"><b>${esc(i.name)}</b>
+        <div class="muted">${qtyTxt(i.qty)} ${esc(i.unit)}${i.sub ? ' · ' + esc(i.sub) : ''}</div></div>
+      ${statusTag(i)}</div>`;
+    const total = D.items.reduce((s, i) => s + (i.actual != null ? Number(i.actual) : 0), 0);
+    return `<div class="pills">${stOpts.map(([k, l]) => `<button class="${U.stF === k ? 'on' : ''}" data-act="setStF" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="pills">${['ทั้งหมด', ...MAINS].map(m => `<button class="${U.mainF === m ? 'on' : ''}" data-act="setMainF" data-v="${m}">${m}</button>`).join('')}</div>
+      ${list.length ? groupList(list, row) : empty('ไม่มีรายการในตัวกรองนี้')}
+      <div class="bottombar"><div><div class="muted">ซื้อแล้ว ${D.items.filter(i => i.checked).length}/${D.items.length} รายการ</div><b>${fmt(total)}</b></div>
+      <button data-act="billSheet">สรุปบิล / ปิดงาน</button></div>`;
+  }
+  function pgHistory() {
+    if (!D.hist.length) return empty('ยังไม่มีบิลที่ปิดงานแล้ว');
+    return D.hist.map(h => `<div class="li" data-act="histBill" data-id="${h.id}">
+      <div class="grow"><b>${esc(h.list_date)}</b><div class="muted">${h.vat ? 'มี VAT 7%' : 'ไม่มี VAT'}</div></div>
+      <b>${fmt(h.total)}</b></div>`).join('');
+  }
+  function monthList() {
+    const out = []; const d = new Date();
+    for (let k = 0; k < 6; k++) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); out.push(`${x.getFullYear()}-${pad(x.getMonth() + 1)}`); }
+    return out;
+  }
+  const monthLabel = m => { const [y, mo] = m.split('-').map(Number); return `${TH_MONTH[mo - 1]} ${y}`; };
+  function monthPills() {
+    return `<div class="pills">${monthList().map(m => `<button class="${U.month === m ? 'on' : ''}" data-act="setMonth" data-v="${m}">${monthLabel(m)}</button>`).join('')}</div>`;
+  }
+  function pgOverview() {
+    const pub = sumOf(D.exp.filter(e => e.visibility === 'public'));
+    const priv = sumOf(D.exp.filter(e => e.visibility === 'private'));
+    const [y, mo] = (U.month || localDate().slice(0, 7)).split('-').map(Number);
+    const days = new Date(y, mo, 0).getDate();
+    const per = {};
+    D.exp.forEach(e => {
+      const d = Number(e.expense_date.slice(8, 10));
+      per[d] = per[d] || { pub: 0, priv: 0 };
+      per[d][e.visibility === 'public' ? 'pub' : 'priv'] += Number(e.amount);
+    });
+    const max = Math.max(1, ...Object.values(per).map(v => v.pub + v.priv));
+    const bars = Array.from({ length: days }, (_, k) => {
+      const v = per[k + 1] || { pub: 0, priv: 0 }; const tot = v.pub + v.priv;
+      const h = Math.round(tot / max * 110);
+      const hp = tot ? Math.round(v.pub / tot * h) : 0, hv = tot ? h - hp : 0;
+      return `<div class="bar" title="${k + 1}"><div class="seg priv" style="height:${hv}px"></div><div class="seg pub" style="height:${hp}px"></div></div>`;
+    }).join('');
+    const watch = D.watch.length ? D.watch.map(w => `<div class="li">
+        <div class="grow"><b>${esc(w.name)}</b><div class="muted">ตั้งต้น ${fmt(w.base)} · ล่าสุด ${fmt(w.latest)}</div></div>
+        <span class="tag ${w.pct > 0 ? 'bad' : 'ok'}">${w.pct > 0 ? '▲' : '▼'} ${Math.abs(w.pct)}%</span></div>`).join('')
+      : empty('ยังไม่มีข้อมูลราคาเปรียบเทียบ');
+    return `${monthPills()}
+      <div class="stat-row">
+        <div class="stat"><span>สาธารณะ</span><b>${fmt(pub)}</b></div>
+        <div class="stat priv"><span>ส่วนกลาง (ลับ)</span><b>${fmt(priv)}</b></div>
+      </div>
+      <div class="card"><div class="legend"><span><i class="dot pub"></i>สาธารณะ</span><span><i class="dot priv"></i>ส่วนกลาง</span></div>
+        <div class="chart">${bars}</div></div>
+      <h2>ราคาที่ขยับจากราคาตั้งต้น</h2>${watch}
+      <div class="bottombar"><button class="ghost" data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
+  }
+  function pgLists() {
+    if (U.sub) return listDetail();
+    if (!D.lists.length) return empty('ยังไม่มีใบสั่ง');
+    return D.lists.map(l => `<div class="li" data-act="openList" data-id="${l.id}">
+      <div class="grow"><b>${esc(l.list_date)}</b><div class="muted">${l.status === 'open' ? 'เปิดอยู่' : 'ปิดงานแล้ว'}${l.sent ? ' · ส่งแล้ว' : ''}</div></div>
+      ${l.status === 'completed' ? `<b>${fmt(l.total)}</b>` : ''}</div>`).join('');
+  }
+  function listDetail() {
+    const L = D.lists.find(x => x.id === U.sub);
+    if (!L) return empty('ไม่พบใบสั่งนี้');
+    const rows = D.subItems.length ? groupList(D.subItems, i => `<div class="li buy-row">
+        <button class="tick ${i.checked ? 'on' : ''}" data-act="tick" data-id="${i.id}" aria-label="ซื้อแล้ว">${i.checked ? ic('check', '', 16) : ''}</button>
+        <div class="grow" data-act="priceSheet" data-id="${i.id}"><b>${esc(i.name)}</b><div class="muted">${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
+        ${statusTag(i)}</div>`) : empty('ไม่มีรายการ');
+    return `<div class="status-line"><span class="tag">${esc(L.list_date)}</span> <span class="muted">${L.status === 'open' ? 'เปิดอยู่' : 'ปิดงานแล้ว'}</span></div>
+      ${rows}
+      <div class="bottombar"><button class="ghost" data-act="histBill" data-id="${L.id}">ดูบิล / PDF</button></div>`;
+  }
+  function pgExpenses() {
+    const list = D.exp.filter(e => U.expF === 'all' || (U.expF === 'public' ? e.visibility === 'public' : e.visibility === 'private'));
+    const f = [['all', 'ทั้งหมด'], ['public', 'สาธารณะ'], ['private', 'ส่วนกลาง (ลับ)']];
+    return `${monthPills()}
+      <div class="pills">${f.map(([k, l]) => `<button class="${U.expF === k ? 'on' : ''}" data-act="setExpF" data-v="${k}">${l}</button>`).join('')}</div>
+      ${list.length ? list.map(e => `<div class="li"><div class="grow"><b>${esc(e.title)}</b>
+        <div class="muted">${esc(e.expense_date)} · ${esc(e.sub || '')} ${e.visibility === 'private' ? '<span class="tag bad">ลับ</span>' : ''}</div></div>
+        <b>${fmt(e.amount)}</b></div>`).join('') : empty('ไม่มีรายจ่ายในเดือนนี้')}
+      <div class="bottombar"><button data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
+  }
+  function pgProfile() {
+    return `<div class="card"><div class="profile"><div class="avatar">${esc((C.org.displayName || '?').slice(0, 1))}</div>
+        <div><b>${esc(C.org.displayName || '')}</b><div class="muted">${ROLE_LABEL[role()] || role()}</div></div></div>
+        <div class="muted">บริษัท ${esc(C.org.name)} · ${esc(C.userEmail || '')}</div></div>
+      ${isBoss() ? '<button class="ghost block" data-act="openTeam">จัดการทีมและคำเชิญ</button>' : ''}
+      <button class="ghost block" data-act="logout">ออกจากระบบ</button>
+      <p class="muted center">${VER}</p>`;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const root = document.getElementById('app');
+    if (!root || !C) return;
+    const tabs = TABS[role()] || TABS.requester;
+    if (!tabs.some(t => t[0] === U.page)) U.page = tabs[0][0];
+    const pages = { list: pgList, master: pgMaster, market: pgMarket, history: pgHistory, overview: pgOverview, lists: pgLists, expenses: pgExpenses, profile: pgProfile };
+    const label = (tabs.find(t => t[0] === U.page) || [])[1] || '';
+    const title = U.sub ? 'รายละเอียดใบสั่ง' : label;
+    const back = U.sub ? `<button class="icon-btn" data-act="back" aria-label="ย้อนกลับ">${ic('back')}</button>` : '';
+    root.innerHTML = `<div class="biz" id="biz">
+      <div class="biz-hd"><span class="biz-logo">${ic('store', '', 18)}</span>
+        <div class="grow"><b>${esc(C.org.name)}</b><small>${esc(ROLE_LABEL[role()] || role())}</small></div><span class="ver">${VER}</span></div>
+      <div class="pagebar">${back}<h1>${esc(title)}</h1></div>
+      ${(pages[U.page] || pgProfile)()}
+      <nav class="bottom" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id, l, icn]) =>
+        `<button class="${U.page === id ? 'on' : ''}" data-act="tab" data-page="${id}">${ic(icn)}<span>${l}</span></button>`).join('')}</nav>
+    </div>`;
+    window.scrollTo(0, 0);
+  }
+  async function go(page, sub = null) {
+    U.page = page; U.sub = sub;
+    try { await pageData(); } catch (e) { toast(e.message); }
+    render();
+  }
+
+  /* ---------- actions ---------- */
+  const ACT = {
+    tab: d => { U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.q = ''; go(d.page, null); },
+    back: () => go(U.page, null),
+    closeSheet: () => closeSheet(),
+    quickAdd: d => run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: d.id, p_name: null, p_main: null, p_sub: null, p_unit: null, p_qty: 1 }), 'เพิ่มลงใบสั่งแล้ว'),
+    addSheet: d => addSheet(d.id),
+    addFromSheet: d => { const q = Number(val('qty')); if (!(q > 0)) return toast('จำนวนต้องมากกว่า 0'); return run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: d.id, p_name: null, p_main: null, p_sub: null, p_unit: null, p_qty: q }), 'เพิ่มลงใบสั่งแล้ว'); },
+    customSheet: () => customSheet(),
+    saveCustom: () => {
+      const name = val('cName').trim(); const qty = Number(val('qty'));
+      if (!name) return toast('กรอกชื่อสินค้า');
+      if (!(qty > 0)) return toast('จำนวนต้องมากกว่า 0');
+      return run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: null, p_name: name, p_main: val('cMain'), p_sub: val('cSub').trim(), p_unit: val('cUnit').trim() || 'ชิ้น', p_qty: qty }), 'เพิ่มรายการแล้ว');
+    },
+    send: () => run(() => C.rpc('send_list', { p_list: D.list.id }), 'ส่งให้คนไปซื้อแล้ว'),
+    itemSheet: d => itemSheet(d.id),
+    step: d => { const el = document.getElementById('qty'); if (el) el.value = Math.max(0.01, Number(el.value || 0) + Number(d.d)); },
+    saveQty: d => {
+      const qty = Number(val('qty'));
+      if (!(qty > 0)) return toast('จำนวนต้องมากกว่า 0');
+      return run(() => C.rpc('update_item_qty', { p_item: d.id, p_qty: qty }), 'บันทึกจำนวนแล้ว');
+    },
+    delItem: d => run(() => C.rpc('delete_item', { p_item: d.id }), 'ลบรายการแล้ว'),
+    tick: d => {
+      const i = findItem(d.id); if (!i) return;
+      if (!isBoss() && i.status === 'completed') return toast('รายการนี้ลงราคาแล้ว');
+      return run(() => C.rpc('set_item_checked', { p_item: i.id, p_checked: !i.checked }), i.checked ? 'ยกเลิกการซื้อแล้ว' : 'ทำเครื่องหมายซื้อแล้ว');
+    },
+    priceSheet: d => priceSheet(d.id),
+    savePrice: d => {
+      const raw = val('price');
+      const price = Number(raw);
+      if (raw === '' || !(price >= 0)) return toast('กรอกราคาให้ถูกต้อง');
+      return run(() => C.rpc('save_item_price', { p_item: d.id, p_price: price }), 'บันทึกราคาแล้ว');
+    },
+    untick: d => run(() => C.rpc('set_item_checked', { p_item: d.id, p_checked: false }), 'ยกเลิกการซื้อแล้ว'),
+    setStF: d => { U.stF = d.v; render(); },
+    setMainF: d => { U.mainF = d.v; render(); },
+    billSheet: () => openBill(D.list, D.items, false),
+    toggleVat: async () => {
+      await run(() => C.rpc('set_list_vat', { p_list: D.list.id, p_vat: !D.list.vat }));
+      if (D.list) openBill(D.list, D.items, false);
+    },
+    closeList: d => run(() => C.rpc('close_list', { p_list: d.id, p_vat: !!(D.list && D.list.vat) }), 'ปิดงานแล้ว ลงรายจ่ายเรียบร้อย'),
+    histBill: d => {
+      const L = [D.list, ...D.hist, ...D.lists].find(x => x && x.id === d.id);
+      if (!L) return toast('ไม่พบใบสั่งนี้');
+      C.api(`/shopping_items?select=*&list_id=eq.${d.id}&order=created_at`)
+        .then(items => openBill(L, items, true))
+        .catch(e => toast(e.message));
+    },
+    pdf: () => downloadBill(),
+    openList: d => go('lists', d.id),
+    setMonth: d => { U.month = d.v; go(U.page, null); },
+    setExpF: d => { U.expF = d.v; render(); },
+    expSheet: () => expSheet(),
+    saveExp: () => {
+      const opt = document.getElementById('eCat').selectedOptions[0];
+      const title = val('eTitle').trim() || (opt ? opt.textContent : 'รายจ่าย');
+      const sub = (opt && opt.dataset.sub) || 'อื่นๆ';
+      const amount = Number(val('eAmt')); const date = val('eDate') || localDate();
+      if (!(amount > 0)) return toast('กรอกจำนวนเงินให้มากกว่า 0');
+      return run(() => C.rpc('add_private_expense', { p_org: C.org.id, p_title: title, p_sub: sub, p_amount: amount, p_date: date }), 'บันทึกรายจ่ายแล้ว');
+    },
+    masterSheet: d => masterSheet(d.id || null),
+    saveMaster: d => {
+      const name = val('mName').trim(); const base = Number(val('mBase'));
+      if (!name) return toast('กรอกชื่อสินค้า');
+      if (!(base > 0)) return toast('ราคาตั้งต้นต้องมากกว่า 0');
+      const p = { p_name: name, p_main: val('mMain'), p_sub: val('mSub').trim(), p_unit: val('mUnit').trim() || 'ชิ้น', p_base: base };
+      return run(() => d.id
+        ? C.rpc('update_master_item', { p_id: d.id, ...p })
+        : C.rpc('add_master_item', { p_org: C.org.id, ...p }), 'บันทึกสินค้าแล้ว');
+    },
+    openTeam: () => C.openTeam(),
+    logout: () => C.signOut(),
+  };
+
+  function bind() {
+    if (bound) return; bound = true;
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-act]');
+      if (!el || !C) return;
+      const fn = ACT[el.dataset.act];
+      if (fn) fn(el.dataset, el);
+    });
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (!C || el.dataset.input !== 'q') return;
+      U.q = el.value; const pos = el.selectionStart;
+      render();
+      const again = document.querySelector('[data-input="q"]');
+      if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+    });
+  }
+
+  /* ---------- entry point (called by app.js) ---------- */
+  async function open(ctx) {
+    C = ctx;
+    bind();
+    U.page = (TABS[role()] || TABS.requester)[0][0];
+    U.sub = null; U.q = ''; U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.expF = 'all';
+    const root = document.getElementById('app');
+    root.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+    try {
+      await load(); await pageData(); render();
+    } catch (e) {
+      root.innerHTML = `<div class="card"><h2>โหลดข้อมูลไม่สำเร็จ</h2><p class="err">${esc(e.message)}</p>
+        <button id="bizRetry">ลองใหม่</button><button class="ghost" id="bizOut">ออกจากระบบ</button></div>`;
+      document.getElementById('bizRetry').onclick = () => open(ctx);
+      document.getElementById('bizOut').onclick = () => ctx.signOut();
+    }
+  }
+
+  window.BIZ = { open };
+})();

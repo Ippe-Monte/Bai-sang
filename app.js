@@ -29,12 +29,21 @@
   }
 
   /* ---------- data (Neon Data API, JWT in Authorization) ---------- */
-  async function api(path, opts = {}) {
+  async function api(path, opts = {}, retried = false) {
     const r = await fetch(C.DATA_URL + path, {
       ...opts,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token, ...(opts.headers || {}) }
     });
-    if (!r.ok) { let m = 'HTTP ' + r.status; try { m = (await r.json()).message || m; } catch (_) {} throw new Error(m); }
+    if (r.status === 401 && !retried) {
+      // the JWT is short-lived: fetch a fresh one from the session and retry once
+      const t = await authCall('GET', '/token').catch(() => null);
+      if (t && t.token) { S.token = t.token; return api(path, opts, true); }
+    }
+    if (!r.ok) {
+      let m = 'HTTP ' + r.status;
+      try { const j = await r.json(); m = j.message || j.hint || m; } catch (_) {}
+      throw new Error(m);
+    }
     return r.status === 204 ? null : r.json();
   }
   const rpc = (name, body) => api('/rpc/' + name, { method: 'POST', body: JSON.stringify(body || {}) });
@@ -156,7 +165,8 @@
       return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}</div>`;
     }).join('');
     const invites = S.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
-    shell(`<div class="card">
+    shell(`<button class="ghost" id="btnBack">← กลับหน้าหลัก</button>
+      <div class="card">
         <h2>${esc(S.current.organizations.name)}</h2>
         <div class="muted">บทบาทของคุณ: ${esc(ROLE[S.current.role] || '')}</div>
         ${orgs}
@@ -177,6 +187,7 @@
         catch (e) { alert(e.message); }
       });
     }
+    const bb = document.getElementById('btnBack'); if (bb) bb.onclick = () => start();
     const sw = document.getElementById('sw');
     if (sw) sw.onchange = () => { S.current = S.memberships.find(m => m.org_id === sw.value); start(); };
     document.getElementById('btnOut').onclick = signOut;
@@ -194,7 +205,12 @@
       await refresh();
       if (!S.memberships.length || !S.current) return onboardingScreen();
       if (!S.current.role) return waitingScreen();
-      return homeScreen();
+      // business screens (phase 2): requester, buyer, owner/admin
+      const ctx = {
+        org: { id: S.current.org_id, name: S.current.organizations.name, role: S.current.role, displayName: S.current.display_name },
+        api, rpc, signOut: () => signOut(), reload: () => start(), openTeam: () => homeScreen(), userEmail: S.user.email || ''
+      };
+      return window.BIZ.open(ctx);
     } catch (e) {
       onboardingScreen(e.message);
     }
