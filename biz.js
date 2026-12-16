@@ -109,6 +109,7 @@
     D.items = D.list ? await C.api(`/shopping_items?select=*&list_id=eq.${D.list.id}&order=created_at`) : [];
     D.cats = await C.api(`/categories?select=id,name,sort,archived&org_id=eq.${O}&order=sort`);
     D.master = await C.api(`/master_items?select=id,name,main,sub,unit&org_id=eq.${O}&archived=eq.false&order=main,name`);
+    D.past = await C.api(`/shopping_items?select=master_item_id,name,main,sub,unit,qty,created_at&org_id=eq.${O}&order=created_at.desc&limit=300`);
     D.prices = {};
     if (isBoss()) {
       (await C.api(`/master_prices?select=master_item_id,base_price&org_id=eq.${O}`))
@@ -345,6 +346,18 @@ function makePdf(jpegBytes, W, H){
     const rowFn = i => `<div class="li" data-act="itemSheet" data-id="${i.id}">
         <div class="grow"><b>${esc(i.name)}</b><div class="muted">${esc(i.sub || '')}${i.sub ? ' · ' : ''}${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
         ${i.checked ? `<span class="tag ok">${ic('lock', '', 14)}ซื้อแล้ว</span>` : ''}</div>`;
+    // items this kitchen ordered before: newest first, one per product, skipping what is already on today's list
+    const have = new Set(items.map(i => i.name));
+    const seen = new Set();
+    const past = (D.past || []).filter(p => {
+      const k = p.master_item_id || p.name;
+      if (seen.has(k) || have.has(p.name)) return false;
+      seen.add(k);
+      return cat === 'ทั้งหมด' || p.main === cat;
+    }).slice(0, 9);
+    D.pastList = past;
+    const pastGrid = past.length ? `<div class="quick"><div class="quick-hd">เคยสั่ง</div>
+        <div class="quick-grid">${past.map((p, k) => `<button class="quick-btn" data-act="reorder" data-id="${k}" title="${esc(p.name)}">${ic('plus', '', 14)}<span>${esc(p.name)}</span></button>`).join('')}</div></div>` : '';
     const shown = cat === 'ทั้งหมด' ? items : items.filter(i => mainOf(i) === cat);
     const rows = shown.length
       ? (cat === 'ทั้งหมด' ? groupList(shown, rowFn) : `<div class="grp"><div class="rows">${shown.map(rowFn).join('')}</div></div>`)
@@ -353,6 +366,7 @@ function makePdf(jpegBytes, W, H){
       ${tabs}
       <div class="quick"><div class="quick-hd">รายการลัด</div>
         <div class="quick-grid">${chips || '<span class="muted">เพิ่มสินค้าในหมวดนี้ครบแล้ว</span>'}</div></div>
+      ${pastGrid}
       ${rows}
       <div class="bottombar">
         <button class="ghost" data-act="customSheet">+ รายการพิเศษ</button>
@@ -510,6 +524,11 @@ function makePdf(jpegBytes, W, H){
     tab: d => { U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.q = ''; go(d.page, null); },
     back: () => go(U.page, null),
     closeSheet: () => closeSheet(),
+    reorder: d => {
+      const p = (D.pastList || [])[Number(d.id)];
+      if (!p) return;
+      return run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: p.master_item_id || null, p_name: p.master_item_id ? null : p.name, p_main: p.main, p_sub: p.sub || '', p_unit: p.unit || '', p_qty: Number(p.qty) || 1 }), 'เพิ่มลงใบสั่งแล้ว');
+    },
     quickAdd: d => run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: d.id, p_name: null, p_main: null, p_sub: null, p_unit: null, p_qty: 1 }), 'เพิ่มลงใบสั่งแล้ว'),
     addSheet: d => addSheet(d.id),
     addFromSheet: d => { const q = Number(val('qty')); if (!(q > 0)) return toast('จำนวนต้องมากกว่า 0'); return run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: d.id, p_name: null, p_main: null, p_sub: null, p_unit: null, p_qty: q }), 'เพิ่มลงใบสั่งแล้ว'); },
