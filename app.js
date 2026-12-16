@@ -184,9 +184,11 @@
       <input id="ic" placeholder="INV-XXXXXXXX">
       <button class="ghost" id="btnJoin">เข้าร่วม</button>
       <div class="err" id="err">${esc(msg)}</div>
+      <button class="ghost" id="btnBackW">กลับหน้าต้อนรับ</button>
       <button class="ghost" id="btnOut">ออกจากระบบ</button>
     </div>`);
     const err = m => (document.getElementById('err').textContent = m);
+    document.getElementById('btnBackW').onclick = () => welcomeScreen();
     document.getElementById('btnCreate').onclick = async () => {
       try { await rpc('create_organization', { p_name: cn.value, p_type: ct.value, p_phone: '', p_address: '' }); await start(); }
       catch (e) { err(e.message); }
@@ -257,6 +259,38 @@
   }
 
   /* ---------- router ---------- */
+  const GUIDE_STEPS = [
+    'ตอนนี้ยังไม่ต้องทำอะไรก่อน แอปจะไม่บังคับให้สร้างบริษัทหรือใส่รหัสเชิญ',
+    'ถ้าคุณเป็นเจ้าของร้านหรือบริษัท กดสร้างบริษัทหรือร้านใหม่',
+    'ถ้ามีคนส่งรหัสเชิญ (INV-XXXXXXXX) มาให้ กดมีรหัสเชิญแล้ว แล้วกรอกรหัส',
+    'เมื่อเข้าร่วมแล้ว เจ้าของจะกำหนดบทบาทให้ แล้วจึงเข้าใช้งานได้เต็มรูปแบบ',
+    'กดปุ่มติดตั้งแอปที่มุมขวาบน จะได้เปิดจากหน้าจอโฮมได้เหมือนแอปทั่วไป'
+  ];
+  function showGuide() {
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="sheet guide"><h2>คู่มือเริ่มต้น</h2><ol>${GUIDE_STEPS.map(s => `<li>${esc(s)}</li>`).join('')}</ol><button class="ghost block" id="gClose">ปิด</button></div>`;
+    document.body.appendChild(o);
+    const close = () => o.remove();
+    o.onclick = e => { if (e.target === o) close(); };
+    o.querySelector('#gClose').onclick = close;
+  }
+  function welcomeScreen() {
+    shell(`<div class="card">
+      <h2>ยินดีต้อนรับ</h2>
+      <p class="muted">คุณยังไม่ได้อยู่ในบริษัทหรือร้านใด ดูคู่มือเพื่อรู้ว่าต้องทำอะไรก่อนหลัง</p>
+      <button id="btnWGuide">ดูคู่มือการเริ่มต้น</button>
+      <button class="ghost" id="btnWCreate">สร้างบริษัทหรือร้านใหม่</button>
+      <button class="ghost" id="btnWJoin">มีรหัสเชิญแล้ว</button>
+      <button class="ghost" id="btnOut">ออกจากระบบ</button>
+    </div>`);
+    document.getElementById('btnWGuide').onclick = showGuide;
+    document.getElementById('btnWCreate').onclick = () => onboardingScreen();
+    document.getElementById('btnWJoin').onclick = () => onboardingScreen();
+    document.getElementById('btnOut').onclick = signOut;
+    if (!sessionStorage.getItem('bs-guide-seen')) { sessionStorage.setItem('bs-guide-seen', '1'); showGuide(); }
+  }
+
   async function start() {
     const qp = new URLSearchParams(location.search);
     if (qp.get('token')) return resetScreen(qp.get('token'));
@@ -264,7 +298,7 @@
     try {
       if (!(await loadSession())) return loginScreen();
       await refresh();
-      if (!S.memberships.length || !S.current) return onboardingScreen();
+      if (!S.memberships.length || !S.current) return welcomeScreen();
       if (!S.current.role) return waitingScreen();
       // business screens (phase 2): requester, buyer, owner/admin
       const ctx = {
@@ -276,5 +310,30 @@
       onboardingScreen(e.message);
     }
   }
+  // install prompt: Chrome/Edge fire beforeinstallprompt; iPhone/iPad need the Share menu instead
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('installBtn');
+  const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function refreshInstall() { if (installBtn) installBtn.hidden = isStandalone() || !(deferredPrompt || isIOS()); }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; refreshInstall(); });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; refreshInstall(); });
+  function toastMsg(text) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = text; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  if (installBtn) installBtn.onclick = async () => {
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; refreshInstall(); return; }
+    if (isIOS()) {
+      const o = document.createElement('div');
+      o.className = 'overlay';
+      o.innerHTML = '<div class="sheet guide"><h2>ติดตั้งบน iPhone / iPad</h2><ol><li>กดปุ่มแชร์ (ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้น) ที่แถบล่างของ Safari</li><li>เลือก "เพิ่มไปยังหน้าจอโฮม"</li><li>กด "เพิ่ม" ที่มุมขวาบน</li></ol><button class="ghost block" id="gClose">ปิด</button></div>';
+      document.body.appendChild(o);
+      o.onclick = e => { if (e.target === o) o.remove(); };
+      o.querySelector('#gClose').onclick = () => o.remove();
+      return;
+    }
+    toastMsg('ใช้ Chrome หรือ Edge เพื่อติดตั้งแอป');
+  };
+  refreshInstall();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
   start();
 })();
