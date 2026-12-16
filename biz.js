@@ -436,12 +436,20 @@ function makePdf(jpegBytes, W, H){
       <div class="bottombar"><button data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
   }
   function pgProfile() {
-    return `<div class="card"><div class="profile"><div class="avatar">${esc((C.org.displayName || '?').slice(0, 1))}</div>
-        <div><b>${esc(C.org.displayName || '')}</b><div class="muted">${ROLE_LABEL[role()] || role()}</div></div></div>
-        <div class="muted">บริษัท ${esc(C.org.name)} · ${esc(C.userEmail || '')}</div></div>
-      ${isBoss() ? '<button class="ghost block" data-act="openTeam">จัดการทีมและคำเชิญ</button>' : ''}
-      <button class="ghost block" data-act="logout">ออกจากระบบ</button>
-      <p class="muted center">${VER}</p>`;
+    const boss = isBoss();
+    const rowIc = (n, title, sub, act, extra = '') => `<button class="menu-row" data-act="${act}"><span class="ic-chip">${ic(n, '', 18)}</span>
+      <span class="grow"><b>${title}</b>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</span>${extra}</button>`;
+    const chev = ic('back', '', 16).replace('d="M15 6l-6 6 6 6"', 'd="M9 6l6 6-6 6"');
+    return `<div class="card profile-card"><span class="avatar big">${esc((C.org.displayName || '?').slice(0, 1))}</span>
+        <span class="grow"><b>${esc(C.org.displayName || '')}</b><div class="chip brand">${esc(ROLE_LABEL[role()] || role())}</div></span></div>
+      <p class="muted note">บทบาทกำหนดโดยเจ้าของหรือแอดมิน ผู้ใช้เปลี่ยนบทบาทของตัวเองไม่ได้</p>
+      <div class="menu-group">
+        ${boss ? rowIc('store', 'โปรไฟล์บริษัท', C.org.name, 'companySheet', chev) : ''}
+        ${boss ? rowIc('team', 'ทีมและการเชิญ', 'กำหนดบทบาทและรหัสเชิญของสมาชิก', 'openTeam', chev) : ''}
+        ${rowIc('help', 'ช่วยเหลือและเวอร์ชัน', VER, 'helpSheet')}
+        ${rowIc('moon', 'โหมดมืด', '', 'toggleTheme')}
+        ${rowIc('logout', 'ออกจากระบบ', '', 'logoutConfirm')}
+      </div>`;
   }
 
   /* ---------- render ---------- */
@@ -546,6 +554,24 @@ function makePdf(jpegBytes, W, H){
         : C.rpc('add_master_item', { p_org: C.org.id, ...p }), 'บันทึกสินค้าแล้ว');
     },
     openTeam: () => C.openTeam(),
+    companySheet: () => sheet(`<h2>โปรไฟล์บริษัท</h2>
+      <div class="sumrow"><span>ชื่อร้าน / บริษัท</span><b>${esc(C.org.name)}</b></div>
+      <div class="sumrow"><span>บทบาทของคุณ</span><b>${esc(ROLE_LABEL[role()] || role())}</b></div>
+      <div class="stack"><button class="block" data-act="openTeam">จัดการทีมและการเชิญ</button>
+      <button class="ghost block" data-act="closeSheet">ปิด</button></div>`),
+    helpSheet: () => sheet(`<h2>ช่วยเหลือและเวอร์ชัน</h2>
+      <p class="muted">เวอร์ชันปัจจุบัน ${VER}</p>
+      <div class="stack"><button class="ghost block" data-act="closeSheet">ปิด</button></div>`),
+    toggleTheme: () => {
+      const dark = document.body.dataset.theme !== 'dark';
+      document.body.dataset.theme = dark ? 'dark' : 'light';
+      try { localStorage.setItem('baisang-theme', dark ? 'dark' : 'light'); } catch (_) {}
+      toast(dark ? 'เปิดโหมดมืดแล้ว' : 'เปิดโหมดสว่างแล้ว');
+      render();
+    },
+    logoutConfirm: () => sheet(`<h2>ออกจากระบบ?</h2><p class="muted">กลับไปหน้าเข้าสู่ระบบ</p>
+      <div class="stack"><button class="block" data-act="logout">ออกจากระบบ</button>
+      <button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`),
     logout: () => C.signOut(),
   };
 
@@ -571,6 +597,7 @@ function makePdf(jpegBytes, W, H){
   async function open(ctx) {
     C = ctx;
     bind();
+    try { document.body.dataset.theme = localStorage.getItem('baisang-theme') || 'light'; } catch (_) {}
     U.page = (TABS[role()] || TABS.requester)[0][0];
     U.sub = null; U.q = ''; U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.expF = 'all';
     const root = document.getElementById('app');

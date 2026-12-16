@@ -68,7 +68,7 @@
     app.innerHTML = `<div class="login">
       <div class="login-top">
         <img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte">
-        <h1 class="login-title">ใบสั่ง (BaiSang)</h1>
+        
         <p class="tagline">สั่งของไว ซื้อครบตามลิสต์ ปิดบิลรายจ่ายจบในที่เดียว</p>
       </div>
       <div class="login-card">
@@ -78,9 +78,9 @@
         <input class="in" id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="current-password">
         <div class="err" id="err">${esc(msg)}</div>
         <button class="grad-btn" id="btnLogin">เข้าสู่ระบบ</button>
-        <p class="link-line"><button class="linkish" id="btnForgot">ลืมรหัสผ่าน?</button></p>
+        <p class="forgot"><button class="linkish" id="btnForgot">ลืมรหัสผ่าน?</button></p>
         <p class="link-line">ยังไม่มีบัญชี? <button class="linkish" id="btnSignup">สมัครใหม่</button></p>
-        <p class="login-note">การเข้าสู่ระบบครั้งแรกต้องต่ออินเทอร์เน็ต</p>
+        <p class="login-note"><button class="linkish" id="btnPrivacy">นโยบายความเป็นส่วนตัว</button></p>
       </div>
       <div class="login-ver">${C.VERSION}</div>
     </div>`;
@@ -91,6 +91,7 @@
     };
     document.getElementById('btnForgot').onclick = () => forgotScreen();
     document.getElementById('btnSignup').onclick = () => signupScreen();
+    document.getElementById('btnPrivacy').onclick = () => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = 'นโยบายความเป็นส่วนตัวกำลังจัดทำ'; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
     document.getElementById('btnGoogle').onclick = async () => {
       try { const r = await authCall('POST', '/sign-in/social', { provider: 'google', callbackURL: location.href }); location.href = r.url; }
       catch (e) { err(e.message); }
