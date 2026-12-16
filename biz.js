@@ -38,7 +38,6 @@
   const VER = window.BAISANG.VERSION;
   const ic = (n, cls = '', size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
-  const MAINS = ['อาหารทะเล', 'เนื้อสัตว์', 'ผัก', 'เครื่องปรุง', 'ของใช้'];
   const MAIN_ICON = { 'อาหารทะเล': 'fish', 'เนื้อสัตว์': 'meat', 'ผัก': 'leaf', 'เครื่องปรุง': 'spice', 'ของใช้': 'pack' };
   const PRIV = [['ค่าแรง', 'พนักงาน'], ['ค่าไฟ', 'สาธารณูปโภค'], ['ค่าน้ำ', 'สาธารณูปโภค'], ['ค่าโทรศัพท์', 'อินเทอร์เน็ต']];
   const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -52,7 +51,7 @@
 
   let C = null;                       // context from app.js
   let bound = false;
-  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [] };
+  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [] };
   const U = { page: 'list', sub: null, q: '', mainF: 'ทั้งหมด', stF: 'all', expF: 'all', month: null, billCtx: null };
 
   /* ---------- helpers ---------- */
@@ -64,6 +63,8 @@
   const role = () => C.org.role;
   const isBoss = () => role() === 'owner' || role() === 'admin';
   const mainOf = i => i.main || 'อื่นๆ';
+  const activeCats = () => D.cats.filter(c => !c.archived).map(c => c.name);
+  const catOrder = () => D.cats.map(c => c.name);
   const val = id => (document.getElementById(id) || {}).value || '';
   const empty = msg => `<div class="empty">${esc(msg)}</div>`;
   const sumOf = arr => arr.reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -83,7 +84,8 @@
   }
   function groupList(items, rowFn) {
     const g = groupBy(items, mainOf);
-    return MAINS.concat(['อื่นๆ']).filter(m => g[m]).map(m =>
+    const order = catOrder().concat(Object.keys(g).filter(k => !catOrder().includes(k)));
+    return order.filter(m => g[m]).map(m =>
       `<div class="grp"><div class="mainhead">${ic(MAIN_ICON[m] || 'pack', '', 16)}${esc(m)}</div><div class="rows">${g[m].map(rowFn).join('')}</div></div>`
     ).join('');
   }
@@ -105,6 +107,7 @@
     const lists = await C.api(`/shopping_lists?select=*&org_id=eq.${O}&status=eq.open`);
     D.list = lists[0] || null;
     D.items = D.list ? await C.api(`/shopping_items?select=*&list_id=eq.${D.list.id}&order=created_at`) : [];
+    D.cats = await C.api(`/categories?select=id,name,sort,archived&org_id=eq.${O}&order=sort`);
     D.master = await C.api(`/master_items?select=id,name,main,sub,unit&org_id=eq.${O}&archived=eq.false&order=main,name`);
     D.prices = {};
     if (isBoss()) {
@@ -166,7 +169,7 @@
   function customSheet() {
     sheet(`<h2>เพิ่มรายการพิเศษ</h2><p class="muted">สินค้าที่ไม่มีในคลัง ระบบจะบันทึกไว้ในใบสั่งวันนี้</p>
       <label class="lbl">ชื่อสินค้า</label><input id="cName" placeholder="เช่น มะนาว">
-      <label class="lbl">หมวดหลัก</label><select id="cMain">${MAINS.map(x => `<option>${x}</option>`).join('')}</select>
+      <label class="lbl">หมวดหลัก</label><select id="cMain">${activeCats().map(x => `<option>${esc(x)}</option>`).join('')}</select>
       <label class="lbl">ประเภทย่อย (ไม่บังคับ)</label><input id="cSub">
       <label class="lbl">หน่วย</label><input id="cUnit" value="ชิ้น">
       ${qtyField(1)}
@@ -188,12 +191,27 @@
       : `<p class="muted">ลงราคาแล้ว ${fmt(i.actual)} แก้ไขไม่ได้</p><button class="ghost block" data-act="closeSheet">ปิด</button>`;
     sheet(`<h2>${esc(i.name)}</h2><div class="muted">จำนวน ${qtyTxt(i.qty)} ${esc(i.unit)}${base != null ? ' · ราคาตั้งต้น ' + fmt(base) : ''}</div>${body}`);
   }
+  function catSheet() {
+    const rows = D.cats.map((c, k) => `<div class="cat-row">
+        <input id="cat-${c.id}" value="${esc(c.name)}" ${c.archived ? 'disabled' : ''}>
+        <button class="ghost small" data-act="catSave" data-id="${c.id}">บันทึก</button>
+        <button class="ghost small" data-act="catMove" data-id="${c.id}" data-d="-1" ${k === 0 ? 'disabled' : ''}>▲</button>
+        <button class="ghost small" data-act="catMove" data-id="${c.id}" data-d="1" ${k === D.cats.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="ghost small" data-act="catArchive" data-id="${c.id}" data-on="${c.archived ? 0 : 1}">${c.archived ? 'เปิดใช้' : 'ซ่อน'}</button>
+      </div>`).join('');
+    sheet(`<h2>หมวดหลัก</h2>
+      <p class="muted">หมวดที่ซ่อนจะไม่ขึ้นให้เลือกตอนเพิ่มสินค้า แต่สินค้าเดิมยังแสดงอยู่ ชื่อที่เปลี่ยนจะอัปเดตกับสินค้าทั้งหมดอัตโนมัติ</p>
+      ${rows || '<p class="muted">ยังไม่มีหมวด</p>'}
+      <label class="lbl">เพิ่มหมวดใหม่</label>
+      <div class="cat-row"><input id="cat-new" placeholder="ชื่อหมวด"><button class="small" data-act="catAdd">เพิ่ม</button></div>
+      <div class="stack"><button class="ghost block" data-act="closeSheet">ปิด</button></div>`);
+  }
   function masterSheet(id) {
     const m = id ? D.master.find(x => x.id === id) : null;
     const base = m && D.prices[m.id] != null ? D.prices[m.id] : '';
     sheet(`<h2>${m ? 'แก้ไขสินค้า Master' : 'สินค้า Master ใหม่'}</h2>
       <label class="lbl">ชื่อสินค้า</label><input id="mName" value="${esc(m ? m.name : '')}">
-      <label class="lbl">หมวดหลัก</label><select id="mMain">${MAINS.map(x => `<option ${m && m.main === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <label class="lbl">หมวดหลัก</label><select id="mMain">${activeCats().map(x => `<option ${m && m.main === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <label class="lbl">ประเภทย่อย</label><input id="mSub" value="${esc((m && m.sub) || '')}">
       <label class="lbl">หน่วย</label><input id="mUnit" value="${esc(m ? m.unit : 'ชิ้น')}">
       <label class="lbl">ราคาตั้งต้น (บาท)</label><input id="mBase" type="number" step="0.01" min="0" inputmode="decimal" value="${base}">
@@ -341,7 +359,7 @@ function makePdf(jpegBytes, W, H){
       ${boss ? `<div class="price">${D.prices[m.id] != null ? fmt(D.prices[m.id]) : '-'}</div>` : ''}</div>`;
     return `<input class="search" data-input="q" placeholder="ค้นหาสินค้า" value="${esc(U.q)}">
       ${list.length ? groupList(list, row) : empty('ไม่พบสินค้า')}
-      ${boss ? '<div class="bottombar"><button data-act="masterSheet" data-id="">+ เพิ่มสินค้า Master</button></div>' : ''}`;
+      ${boss ? '<div class="bottombar"><button class="ghost" data-act="catSheet">หมวดหลัก</button><button data-act="masterSheet" data-id="">+ เพิ่มสินค้า Master</button></div>' : ''}`;
   }
   function pgMarket() {
     const L = D.list;
@@ -355,7 +373,7 @@ function makePdf(jpegBytes, W, H){
       ${statusTag(i)}</div>`;
     const total = D.items.reduce((s, i) => s + (i.actual != null ? Number(i.actual) : 0), 0);
     return `<div class="pills">${stOpts.map(([k, l]) => `<button class="${U.stF === k ? 'on' : ''}" data-act="setStF" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="pills">${['ทั้งหมด', ...MAINS].map(m => `<button class="${U.mainF === m ? 'on' : ''}" data-act="setMainF" data-v="${m}">${m}</button>`).join('')}</div>
+      <div class="pills">${['ทั้งหมด', ...catOrder()].map(m => `<button class="${U.mainF === m ? 'on' : ''}" data-act="setMainF" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       ${list.length ? groupList(list, row) : empty('ไม่มีรายการในตัวกรองนี้')}
       <div class="bottombar"><div><div class="muted">ซื้อแล้ว ${D.items.filter(i => i.checked).length}/${D.items.length} รายการ</div><b>${fmt(total)}</b></div>
       <button data-act="billSheet">สรุปบิล / ปิดงาน</button></div>`;
@@ -554,6 +572,19 @@ function makePdf(jpegBytes, W, H){
         : C.rpc('add_master_item', { p_org: C.org.id, ...p }), 'บันทึกสินค้าแล้ว');
     },
     openTeam: () => C.openTeam(),
+    catSheet: () => catSheet(),
+    catAdd: () => run(() => C.rpc('add_category', { p_org: C.org.id, p_name: val('cat-new').trim() }), 'เพิ่มหมวดแล้ว'),
+    catSave: d => run(() => C.rpc('update_category', { p_id: d.id, p_name: val('cat-' + d.id).trim(), p_sort: null, p_archived: null }), 'บันทึกชื่อหมวดแล้ว'),
+    catArchive: d => run(() => C.rpc('update_category', { p_id: d.id, p_name: null, p_sort: null, p_archived: d.on === '1' }), d.on === '1' ? 'ซ่อนหมวดแล้ว' : 'เปิดใช้หมวดแล้ว'),
+    catMove: d => {
+      const k = D.cats.findIndex(c => c.id === d.id); const j = k + Number(d.d);
+      if (k < 0 || j < 0 || j >= D.cats.length) return;
+      const a = D.cats[k], b = D.cats[j];
+      return run(async () => {
+        await C.rpc('update_category', { p_id: a.id, p_name: null, p_sort: b.sort, p_archived: null });
+        await C.rpc('update_category', { p_id: b.id, p_name: null, p_sort: a.sort, p_archived: null });
+      });
+    },
     companySheet: () => sheet(`<h2>โปรไฟล์บริษัท</h2>
       <div class="sumrow"><span>ชื่อร้าน / บริษัท</span><b>${esc(C.org.name)}</b></div>
       <div class="sumrow"><span>บทบาทของคุณ</span><b>${esc(ROLE_LABEL[role()] || role())}</b></div>

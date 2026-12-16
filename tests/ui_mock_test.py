@@ -23,6 +23,7 @@ EXP = [
   {'id':'e1','title':'กุ้งขาว','main':'ค่าใช้จ่ายส่วนกลาง','sub':'','amount':1200,'visibility':'public','expense_date':'2026-12-03'},
   {'id':'e2','title':'ค่าไฟ','main':'ค่าใช้จ่ายส่วนกลาง','sub':'สาธารณูปโภค','amount':4300,'visibility':'private','expense_date':'2026-12-10'},
 ]
+CATS = [{'id':'c1','name':'อาหารทะเล','sort':1,'archived':False},{'id':'c2','name':'เนื้อสัตว์','sort':2,'archived':False},{'id':'c3','name':'ผัก','sort':3,'archived':False},{'id':'c4','name':'เครื่องปรุง','sort':4,'archived':False},{'id':'c5','name':'ของใช้','sort':5,'archived':False}]
 WATCH = [{'id':'m1','name':'กุ้งขาว','main':'อาหารทะเล','base':320,'latest':350,'pct':9.4}]
 
 def make_handler(role, calls):
@@ -43,6 +44,7 @@ def make_handler(role, calls):
             out = [LIST] if 'status=eq.open' in q else [LIST, {'id':'L0','list_date':'2026-12-15','status':'completed','sent':True,'vat':True,'total':1234.5,'closed_at':'2026-12-15T10:00:00Z'}]
         elif path == '/shopping_items': out = ITEMS
         elif path == '/master_items': out = MASTERS
+        elif path == '/categories': out = CATS
         elif path == '/master_prices': out = [{'master_item_id':k,'base_price':v} for k,v in PRICES.items()]
         elif path == '/expenses': out = EXP
         elif path == '/list_logs': out = []
