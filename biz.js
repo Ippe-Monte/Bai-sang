@@ -100,6 +100,7 @@
   /* ---------- data ---------- */
   async function load() {
     const O = C.org.id;
+    if (!O) throw new Error('ไม่พบรหัสบริษัท (ข้อมูล: ' + C.raw + ')');
     await C.rpc('open_list', { p_org: O });
     const lists = await C.api(`/shopping_lists?select=*&org_id=eq.${O}&status=eq.open`);
     D.list = lists[0] || null;
