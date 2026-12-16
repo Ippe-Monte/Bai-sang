@@ -307,6 +307,11 @@
       };
       return window.BIZ.open(ctx);
     } catch (e) {
+      // a lost or blocked session must send the user to sign-in, never to the company setup form
+      if (/signed in|jwt|token|401|unauthori[sz]ed/i.test(e.message || '')) {
+        S.token = null;
+        return loginScreen('เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง');
+      }
       onboardingScreen(e.message);
     }
   }
