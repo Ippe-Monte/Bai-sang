@@ -77,3 +77,4 @@ body{background:#f1f5f9}
 .stack button{margin:0}
 .icon-btn{width:36px;height:36px;min-width:36px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;margin:0;padding:0}
 .ghost.danger{color:var(--danger,#dc2626)}
+.login .ok{color:#166534;font-size:13px;min-height:18px}

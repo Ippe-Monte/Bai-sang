@@ -78,6 +78,7 @@
         <input class="in" id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="current-password">
         <div class="err" id="err">${esc(msg)}</div>
         <button class="grad-btn" id="btnLogin">เข้าสู่ระบบ</button>
+        <p class="link-line"><button class="linkish" id="btnForgot">ลืมรหัสผ่าน?</button></p>
         <p class="link-line">ยังไม่มีบัญชี? <button class="linkish" id="btnSignup">สมัครใหม่</button></p>
         <p class="login-note">การเข้าสู่ระบบครั้งแรกต้องต่ออินเทอร์เน็ต</p>
       </div>
@@ -88,12 +89,57 @@
       try { await authCall('POST', '/sign-in/email', { email: em.value.trim(), password: pw.value }); await start(); }
       catch (e) { err(e.message); }
     };
+    document.getElementById('btnForgot').onclick = () => forgotScreen();
     document.getElementById('btnSignup').onclick = () => signupScreen();
     document.getElementById('btnGoogle').onclick = async () => {
       try { const r = await authCall('POST', '/sign-in/social', { provider: 'google', callbackURL: location.href }); location.href = r.url; }
       catch (e) { err(e.message); }
     };
     const em = document.getElementById('em'), pw = document.getElementById('pw');
+  }
+  function forgotScreen(msg = '', ok = false) {
+    app.innerHTML = `<div class="login">
+      <div class="login-top"><img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte"><h1 class="login-title">ลืมรหัสผ่าน</h1>
+      <p class="tagline">กรอกอีเมลที่ใช้สมัคร ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้</p></div>
+      <div class="login-card">
+        <input class="in" id="fEm" type="email" placeholder="อีเมล" autocomplete="email">
+        <div class="${ok ? 'ok' : 'err'}" id="err">${esc(msg)}</div>
+        <button class="grad-btn" id="btnSend">ส่งลิงก์ตั้งรหัสผ่านใหม่</button>
+        <p class="link-line"><button class="linkish" id="btnBackLogin">กลับไปเข้าสู่ระบบ</button></p>
+      </div>
+      <div class="login-ver">${C.VERSION}</div></div>`;
+    const err = m => (document.getElementById('err').textContent = m);
+    document.getElementById('btnBackLogin').onclick = () => loginScreen();
+    document.getElementById('btnSend').onclick = async () => {
+      const email = document.getElementById('fEm').value.trim();
+      if (!email) return err('กรอกอีเมล');
+      try {
+        await authCall('POST', '/request-password-reset', { email, redirectTo: location.origin + location.pathname });
+        forgotScreen('ถ้ามีบัญชีนี้อยู่ ระบบได้ส่งลิงก์ไปที่อีเมลแล้ว (อาจอยู่ในกล่องสแปม)', true);
+      } catch (e) { err(e.message); }
+    };
+  }
+  function resetScreen(token) {
+    app.innerHTML = `<div class="login">
+      <div class="login-top"><img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte"><h1 class="login-title">ตั้งรหัสผ่านใหม่</h1></div>
+      <div class="login-card">
+        <input class="in" id="rPw" type="password" placeholder="รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password">
+        <input class="in" id="rPw2" type="password" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password">
+        <div class="err" id="err"></div>
+        <button class="grad-btn" id="btnReset">บันทึกรหัสผ่านใหม่</button>
+      </div>
+      <div class="login-ver">${C.VERSION}</div></div>`;
+    const err = m => (document.getElementById('err').textContent = m);
+    document.getElementById('btnReset').onclick = async () => {
+      const a = document.getElementById('rPw').value, b = document.getElementById('rPw2').value;
+      if (a.length < 8) return err('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+      if (a !== b) return err('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+      try {
+        await authCall('POST', '/reset-password', { newPassword: a, token });
+        history.replaceState(null, '', location.pathname);
+        loginScreen('ตั้งรหัสผ่านใหม่แล้ว กรุณาเข้าสู่ระบบ');
+      } catch (e) { err(e.message); }
+    };
   }
   function signupScreen() {
     shell(`<div class="card">
@@ -200,6 +246,9 @@
 
   /* ---------- router ---------- */
   async function start() {
+    const qp = new URLSearchParams(location.search);
+    if (qp.get('token')) return resetScreen(qp.get('token'));
+    if (qp.get('error')) { history.replaceState(null, '', location.pathname); loginScreen('ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือหมดอายุ กรุณาขอใหม่'); return; }
     try {
       if (!(await loadSession())) return loginScreen();
       await refresh();
