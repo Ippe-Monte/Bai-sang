@@ -340,8 +340,8 @@ function makePdf(jpegBytes, W, H){
     const countOf = c => c === 'ทั้งหมด' ? items.length : items.filter(i => mainOf(i) === c).length;
     const tabs = `<div class="pills">${['ทั้งหมด', ...catOrder()].map(c => `<button class="${cat === c ? 'on' : ''}" data-act="setMainF" data-v="${esc(c)}">${esc(c)} ${countOf(c)}</button>`).join('')}</div>`;
     const pool = D.master.filter(m => !inList.has(m.id) && (cat === 'ทั้งหมด' || m.main === cat));
-    const chips = pool.slice(0, 12)
-      .map(m => `<button class="add-chip" data-act="quickAdd" data-id="${m.id}">${ic('plus', '', 14)}${esc(m.name)}</button>`).join('');
+    const chips = pool.slice(0, 9)
+      .map(m => `<button class="quick-btn" data-act="quickAdd" data-id="${m.id}" title="${esc(m.name)}">${ic('plus', '', 14)}<span>${esc(m.name)}</span></button>`).join('');
     const rowFn = i => `<div class="li" data-act="itemSheet" data-id="${i.id}">
         <div class="grow"><b>${esc(i.name)}</b><div class="muted">${esc(i.sub || '')}${i.sub ? ' · ' : ''}${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
         ${i.checked ? `<span class="tag ok">${ic('lock', '', 14)}ซื้อแล้ว</span>` : ''}</div>`;
@@ -351,7 +351,8 @@ function makePdf(jpegBytes, W, H){
       : empty(cat === 'ทั้งหมด' ? 'ยังไม่มีรายการในใบสั่งวันนี้ กดเพิ่มจากคลังหรือรายการด่วนด้านบน' : 'ยังไม่มีรายการในหมวดนี้');
     return `<div class="status-line"><span class="tag ${sent ? 'ok' : ''}">${sent ? 'ส่งให้คนไปซื้อแล้ว' : 'ยังไม่ส่ง'}</span></div>
       ${tabs}
-      <div class="chips">${chips || '<span class="muted">เพิ่มสินค้าทั้งหมดแล้ว</span>'}</div>
+      <div class="quick"><div class="quick-hd">รายการลัด</div>
+        <div class="quick-grid">${chips || '<span class="muted">เพิ่มสินค้าในหมวดนี้ครบแล้ว</span>'}</div></div>
       ${rows}
       <div class="bottombar">
         <button class="ghost" data-act="customSheet">+ รายการพิเศษ</button>

@@ -143,3 +143,13 @@ body[data-theme=dark] .ic-chip{color:#93c5fd}
   .biz{max-width:1280px}
   .rows{grid-template-columns:1fr 1fr 1fr 1fr}
 }
+
+/* quick-add grid on the requester order page: equal tiles, long names trimmed */
+.quick{margin:6px 0 12px}
+.quick-hd{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 2px 8px}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick-btn{display:flex;align-items:center;gap:6px;width:100%;margin:0;height:44px;padding:0 10px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:13px;text-align:left;min-width:0}
+.quick-btn svg{flex:none;color:var(--brand)}
+.quick-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:600px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:951px){.quick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
