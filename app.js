@@ -59,16 +59,18 @@
     app.innerHTML = `<div class="login">
       <div class="login-top">
         <img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte">
+        <h1 class="login-title">ใบสั่ง (BaiSang)</h1>
         <p class="tagline">สั่งของไว ซื้อครบตามลิสต์ ปิดบิลรายจ่ายจบในที่เดียว</p>
       </div>
       <div class="login-card">
         <button class="g-btn" id="btnGoogle">${GOOGLE_G}เข้าสู่ระบบด้วย Google</button>
         <div class="divider">หรือใช้อีเมล</div>
         <input class="in" id="em" type="email" placeholder="อีเมล" autocomplete="email">
-        <input class="in" id="pw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+        <input class="in" id="pw" type="password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="current-password">
         <div class="err" id="err">${esc(msg)}</div>
         <button class="grad-btn" id="btnLogin">เข้าสู่ระบบ</button>
-        <p class="link-line">ยังไม่มีบัญชี? <button class="linkish" id="btnSignup">สมัครสมาชิก</button></p>
+        <p class="link-line">ยังไม่มีบัญชี? <button class="linkish" id="btnSignup">สมัครใหม่</button></p>
+        <p class="login-note">การเข้าสู่ระบบครั้งแรกต้องต่ออินเทอร์เน็ต</p>
       </div>
       <div class="login-ver">${C.VERSION}</div>
     </div>`;
