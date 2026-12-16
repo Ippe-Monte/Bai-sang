@@ -41,7 +41,14 @@ def make_handler(role, calls):
         elif path == '/rpc/open_list': out = 'L1'
         elif path == '/rpc/price_watch': out = WATCH
         elif path == '/shopping_lists':
-            out = [LIST] if 'status=eq.open' in q else [LIST, {'id':'L0','list_date':'2026-12-15','status':'completed','sent':True,'vat':True,'total':1234.5,'closed_at':'2026-12-15T10:00:00Z'}]
+            # kitchen works on its unsent draft; buyer and owner see the sent order BN26-1216-01
+            draft = dict(LIST, sent=False, order_no=None)
+            order = dict(LIST, sent=True, order_no='BN26-1216-01', sent_at='2026-12-16T01:30:00Z')
+            head = draft if role == 'requester' else order
+            done = {'id':'L0','order_no':'BN26-1215-01','list_date':'2026-12-15','status':'completed','sent':True,'vat':True,'total':1234.5,'closed_at':'2026-12-15T10:00:00Z','sent_at':'2026-12-15T02:00:00Z'}
+            if 'status=eq.open' in q: out = [head]
+            elif 'sent=eq.true' in q: out = [order, done]
+            else: out = [head, done]
         elif path == '/shopping_items': out = ITEMS
         elif path == '/master_items': out = MASTERS
         elif path == '/categories': out = CATS
@@ -82,6 +89,9 @@ with sync_playwright() as p:
             check(f'{role}: tab "{t}" renders, no h-scroll', ok and page.query_selector('#biz') is not None)
             page.screenshot(path=f'/home/claude/build/t2/{role}_{t}.png', full_page=True)
         if role == 'requester':
+            page.click('nav.bottom button:has-text("ประวัติ")'); page.wait_for_timeout(250)
+            check(f'{role}: order history lists sent order numbers', 'BN26-1216-01' in page.inner_text('#biz') and 'ซื้อแล้ว' in page.inner_text('#biz'))
+            check(f'{role}: order history shows no prices', '฿' not in page.inner_text('#biz'))
             page.click('nav.bottom button:has-text("ใบสั่งวันนี้")'); page.wait_for_timeout(200)
             page.click('.li:has-text("กุ้งขาว")'); page.wait_for_timeout(200)
             page.screenshot(path='/home/claude/build/t2/requester_sheet.png')
@@ -91,18 +101,22 @@ with sync_playwright() as p:
             check(f'{role}: delete calls delete_item', any('/rpc/delete_item' in c for c in calls), calls[-3:] if calls else '')
         if role == 'buyer':
             page.click('nav.bottom button:has-text("ไปซื้อของ")'); page.wait_for_timeout(250)
+            page.click('.li:has-text("BN26-1216-01")'); page.wait_for_timeout(250)
             page.click('.tick[data-id="i1"]'); page.wait_for_timeout(400)
             check(f'{role}: tick calls set_item_checked', any('/rpc/set_item_checked' in c for c in calls))
             page.click('.buy-row .grow:has-text("มะนาว")'); page.wait_for_timeout(250)
             check(f'{role}: completed item shows locked price', 'แก้ไขไม่ได้' in page.inner_text('#overlay'))
             page.click('#overlay button:has-text("ปิด")'); page.wait_for_timeout(150)
+            page.click('.buy-row button:has-text("จำนวน") >> nth=0'); page.wait_for_timeout(250)
+            check(f'{role}: buyer can edit quantity before pricing', page.query_selector('#qty') is not None and 'บันทึกจำนวน' in page.inner_text('#overlay'))
+            page.click('#overlay button:has-text("ยกเลิก")'); page.wait_for_timeout(150)
             page.click('.buy-row .grow:has-text("หมูสับ")'); page.wait_for_timeout(250)
             check(f'{role}: pending item opens price sheet', page.query_selector('#price') is not None)
             page.fill('#price', '190'); page.click('button:has-text("บันทึกราคา")'); page.wait_for_timeout(400)
             check(f'{role}: save price calls save_item_price', any('/rpc/save_item_price' in c for c in calls))
             page.click('nav.bottom button:has-text("ไปซื้อของ")'); page.wait_for_timeout(200)
-            page.click('button:has-text("สรุปบิล")'); page.wait_for_timeout(300)
-            check(f'{role}: bill sheet opens', 'สรุปบิล' in page.inner_text('#overlay'))
+            page.click('.li:has-text("BN26-1216-01")'); page.wait_for_timeout(250)
+            check(f'{role}: summary locked while an item has no price', page.is_disabled('button:has-text("ค้างอีก")'))
             page.screenshot(path=f'/home/claude/build/t2/{role}_bill.png')
         if role == 'owner':
             page.click('nav.bottom button:has-text("สินค้า Master")'); page.wait_for_timeout(250)
