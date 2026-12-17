@@ -519,8 +519,10 @@ function makePdf(jpegBytes, W, H){
   }
   function pgLists() {
     if (U.sub) return listDetail();
-    if (!D.lists.length) return empty('ยังไม่มีใบสั่ง');
-    return D.lists.map(l => `<div class="li" data-act="openList" data-id="${l.id}">
+    // owner and admin see sent orders only; the kitchen's unsent draft stays with the requester
+    const list = isBoss() ? D.lists.filter(l => l.sent) : D.lists;
+    if (!list.length) return empty('ยังไม่มีใบสั่ง');
+    return list.map(l => `<div class="li" data-act="openList" data-id="${l.id}">
       <div class="grow"><b>${esc(l.order_no || l.list_date)}</b><div class="muted">${esc(l.list_date)} · ${!l.sent ? 'ร่าง' : l.status === 'open' ? 'รอซื้อ' : 'ซื้อแล้ว'}</div></div>
       ${l.status === 'completed' ? `<b>${fmt(l.total)}</b>` : ''}</div>`).join('');
   }
