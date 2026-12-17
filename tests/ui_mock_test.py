@@ -55,6 +55,7 @@ def make_handler(role, calls):
         elif path == '/master_prices': out = [{'master_item_id':k,'base_price':v} for k,v in PRICES.items()]
         elif path == '/expenses': out = EXP
         elif path == '/list_logs': out = []
+        elif path == '/organizations': out = [{'name':'ร้านทดสอบ','type':'ร้านอาหาร','phone':'','address':''}]
         else: out = None
         route.fulfill(status=200, content_type='application/json', body=json.dumps(out))
     return handle

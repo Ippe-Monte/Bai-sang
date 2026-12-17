@@ -773,11 +773,33 @@ function makePdf(jpegBytes, W, H){
         await C.rpc('update_category', { p_id: b.id, p_name: null, p_sort: a.sort, p_archived: null });
       });
     },
-    companySheet: () => sheet(`<h2>โปรไฟล์บริษัท</h2>
-      <div class="sumrow"><span>ชื่อร้าน / บริษัท</span><b>${esc(C.org.name)}</b></div>
-      <div class="sumrow"><span>บทบาทของคุณ</span><b>${esc(ROLE_LABEL[role()] || role())}</b></div>
-      <div class="stack"><button class="block" data-act="openTeam">จัดการทีมและการเชิญ</button>
-      <button class="ghost block" data-act="closeSheet">ปิด</button></div>`),
+    companySheet: async () => {
+      let o = {};
+      try { o = (await C.api(`/organizations?select=name,type,phone,address&id=eq.${C.org.id}`))[0] || {}; }
+      catch (e) { return toast(e.message || 'โหลดโปรไฟล์ไม่สำเร็จ'); }
+      const types = ['ร้านอาหาร', 'ร้านค้าปลีก', 'โรงงาน / ผลิต', 'อื่นๆ'];
+      sheet(`<h2>โปรไฟล์บริษัท</h2>
+        <label class="muted">ชื่อร้าน / บริษัท</label><input id="cpName" value="${esc(o.name || C.org.name)}">
+        <label class="muted">ประเภท</label><select id="cpType">${types.map(x => `<option ${x === o.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        <label class="muted">เบอร์โทร</label><input id="cpPhone" value="${esc(o.phone || '')}">
+        <label class="muted">ที่อยู่</label><input id="cpAddr" value="${esc(o.address || '')}">
+        <div class="sumrow"><span>บทบาทของคุณ</span><b>${esc(ROLE_LABEL[role()] || role())}</b></div>
+        <div class="stack">
+          <button class="block" data-act="saveCompany">บันทึกโปรไฟล์</button>
+          <button class="ghost block" data-act="openTeam">จัดการทีมและการเชิญ</button>
+          <button class="ghost block" data-act="closeSheet">ยกเลิก</button>
+        </div>`);
+    },
+    saveCompany: async () => {
+      const name = val('cpName').trim();
+      if (!name) return toast('กรอกชื่อร้าน / บริษัท');
+      try {
+        await C.rpc('update_organization', { p_org: C.org.id, p_name: name, p_type: val('cpType'), p_phone: val('cpPhone').trim(), p_address: val('cpAddr').trim() });
+        closeSheet();
+        toast('บันทึกโปรไฟล์แล้ว');
+        await C.reload();
+      } catch (e) { toast(e.message || 'บันทึกไม่สำเร็จ'); }
+    },
     helpSheet: () => sheet(`<h2>ช่วยเหลือและเวอร์ชัน</h2>
       <p class="muted">เวอร์ชันปัจจุบัน ${VER}</p>
       <div class="stack"><button class="ghost block" data-act="closeSheet">ปิด</button></div>`),
