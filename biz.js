@@ -518,7 +518,7 @@ function makePdf(jpegBytes, W, H){
       <div class="card"><div class="legend"><span><i class="dot pub"></i>สาธารณะ</span><span><i class="dot priv"></i>ส่วนกลาง</span></div>
         <div class="chart">${bars}</div></div>
       <h2>ราคาที่ขยับจากราคาตั้งต้น</h2>${watch}
-      <div class="bottombar"><button class="ghost" data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
+`;
   }
   // status light: blue = closed, green = everything bought but not closed, amber = still buying
   const LIGHT = { closed: ['#38bdf8', 'ปิดแล้ว'], bought: ['#22c55e', 'ซื้อแล้ว รอลงราคา'], buying: ['#f59e0b', 'รอซื้อ'] };
