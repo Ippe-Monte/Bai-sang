@@ -614,6 +614,33 @@ function makePdf(jpegBytes, W, H){
     </div>`;
   }
   // role and organisation pickers use change events, so they are wired after each render
+  /* profile photo: centre-crop to a 256px square JPEG, saved through set_avatar */
+  async function resizeAvatar(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const side = Math.min(img.naturalWidth, img.naturalHeight), size = 256;
+      const cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+      cv.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      return cv.toDataURL('image/jpeg', 0.85);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function saveAvatar(dataUrl) {
+    try {
+      await C.rpc('set_avatar', { p_url: dataUrl || '' });
+      C.avatar = dataUrl || null; render(); toast(dataUrl ? 'บันทึกรูปโปรไฟล์แล้ว' : 'ลบรูปโปรไฟล์แล้ว');
+    } catch (e) { toast(/set_avatar|function/i.test(e.message || '') ? 'ยังไม่ได้อัปเดตฐานข้อมูลสำหรับรูปโปรไฟล์' : (e.message || 'บันทึกรูปไม่สำเร็จ')); }
+  }
+  function bindProfile() {
+    const fi = document.getElementById('avFile'); if (!fi) return;
+    fi.onchange = async () => {
+      const f = fi.files && fi.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) return toast('เลือกไฟล์รูปภาพ');
+      try { const url = await resizeAvatar(f); if (url.length > 90000) return toast('รูปใหญ่เกินไป ลองรูปที่เล็กลง'); await saveAvatar(url); }
+      catch (e) { toast('อ่านรูปไม่สำเร็จ'); }
+    };
+  }
+
   function bindTeam() {
     const root = document.getElementById('biz'); if (!root) return;
     root.querySelectorAll('select[data-set-role]').forEach(sel => sel.onchange = () => {
@@ -635,8 +662,16 @@ function makePdf(jpegBytes, W, H){
     const rowIc = (n, title, sub, act, extra = '') => `<button class="menu-row" data-act="${act}"><span class="ic-chip">${ic(n, '', 18)}</span>
       <span class="grow"><b>${title}</b>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</span>${extra}</button>`;
     const chev = ic('back', '', 16).replace('d="M15 6l-6 6 6 6"', 'd="M9 6l6 6-6 6"');
-    return `<div class="card profile-card"><span class="avatar big">${esc((C.org.displayName || '?').slice(0, 1))}</span>
-        <span class="grow"><b>${esc(C.org.displayName || '')}</b><div class="chip brand">${esc(ROLE_LABEL[role()] || role())}</div></span></div>
+    const who = C.org.displayName || C.userEmail || '?';
+    const pic = C.avatar
+      ? `<img src="${C.avatar}" alt="รูปโปรไฟล์">`
+      : esc(who.slice(0, 1).toUpperCase());
+    return `<div class="card profile-card"><div class="av-wrap">
+          <span class="avatar big${C.avatar ? ' has-img' : ''}">${pic}</span>
+          <label class="av-edit" for="avFile" aria-label="เปลี่ยนรูปโปรไฟล์">${ic('camera', '', 14)}</label>
+          <input id="avFile" type="file" accept="image/*" hidden></div>
+        <span class="grow"><b>${esc(who)}</b><div class="muted">${esc(C.org.name || '')}</div><div class="chip brand">${esc(ROLE_LABEL[role()] || role())}</div>
+          <div class="av-actions">${C.avatar ? '<button class="ghost sm" data-act="removeAvatar">ลบรูป</button>' : '<span class="muted">แตะไอคอนกล้องเพื่อใส่รูป</span>'}</div></span></div>
       <p class="muted note">บทบาทกำหนดโดยเจ้าของหรือแอดมิน ผู้ใช้เปลี่ยนบทบาทของตัวเองไม่ได้</p>
       <div class="menu-group">
         ${boss ? rowIc('store', 'โปรไฟล์บริษัท', C.org.name, 'companySheet', chev) : ''}
@@ -666,7 +701,7 @@ function makePdf(jpegBytes, W, H){
       <nav class="bottom" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id, l, icn]) =>
         `<button class="${navOn === id ? 'on' : ''}" data-act="tab" data-page="${id}">${ic(icn)}<span>${l}</span></button>`).join('')}</nav>
     </div>`;
-    bindTeam();
+    bindTeam(); bindProfile();
     window.scrollTo(0, 0);
   }
   async function go(page, sub = null) {
@@ -792,6 +827,7 @@ function makePdf(jpegBytes, W, H){
         await C.rpc('update_category', { p_id: b.id, p_name: null, p_sort: a.sort, p_archived: null });
       });
     },
+    removeAvatar: () => saveAvatar(''),
     companySheet: async () => {
       let o = {};
       try { o = (await C.api(`/organizations?select=name,type,phone,address&id=eq.${C.org.id}`))[0] || {}; }

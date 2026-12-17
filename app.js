@@ -305,6 +305,7 @@
       // business screens (phase 2): requester, buyer, owner/admin
       const ctx = {
         org: { id: S.current.org_id, name: S.current.organizations.name, role: S.current.role, displayName: S.current.display_name },
+        avatar: await api('/profiles?select=avatar_url&user_id=eq.' + enc(S.user.id)).then(r => (Array.isArray(r) && r[0] && r[0].avatar_url) || null, () => null),
         api, rpc, signOut: () => signOut(), reload: () => start(), openTeam: () => homeScreen(), userEmail: S.user.email || '', userId: S.user.id, raw: JSON.stringify(S.current),
         memberships: S.memberships.map(m => ({ org_id: m.org_id, name: m.organizations.name })),
         switchOrg: orgId => { S.current = S.memberships.find(m => m.org_id === orgId); start(); }
