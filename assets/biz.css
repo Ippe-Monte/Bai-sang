@@ -153,3 +153,9 @@ body[data-theme=dark] .ic-chip{color:#93c5fd}
 .quick-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:600px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:951px){.quick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* bill sheet: one column, name left and price right, never stacked in grid tiles */
+.bill-list .rows{grid-template-columns:1fr !important}
+.bill-list .li{flex-wrap:nowrap;margin:4px 0}
+.bill-list .li .grow{min-width:0;overflow-wrap:anywhere}
+.bill-list .li > div:last-child{white-space:nowrap;flex-shrink:0}

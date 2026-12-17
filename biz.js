@@ -44,14 +44,14 @@
   const TABS = {
     requester: [['list', 'ใบสั่งวันนี้', 'list'], ['orders', 'ประวัติ', 'receipt'], ['master', 'คลังสินค้า', 'box'], ['profile', 'โปรไฟล์', 'user']],
     buyer: [['market', 'ไปซื้อของ', 'cart'], ['history', 'ประวัติบิล', 'receipt'], ['profile', 'โปรไฟล์', 'user']],
-    owner: [['overview', 'ภาพรวม', 'home'], ['lists', 'ใบสั่ง', 'list'], ['expenses', 'รายจ่าย', 'receipt'], ['master', 'สินค้า Master', 'tag'], ['profile', 'โปรไฟล์', 'user']],
+    owner: [['overview', 'ภาพรวม', 'home'], ['lists', 'ใบสั่ง', 'list'], ['expenses', 'รายจ่าย', 'receipt'], ['bills', 'ประวัติการสั่งซื้อ', 'list'], ['master', 'สินค้า Master', 'tag'], ['profile', 'โปรไฟล์', 'user']],
   };
   TABS.admin = TABS.owner;
   const ROLE_LABEL = { requester: 'แม่ครัว (ผู้สั่งซื้อ)', buyer: 'คนไปซื้อของ (Blind Mode)', owner: 'เจ้าของร้าน', admin: 'แอดมิน' };
 
   let C = null;                       // context from app.js
   let bound = false;
-  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [] };
+  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [], bills: [] };
   const U = { page: 'list', sub: null, q: '', mainF: 'ทั้งหมด', stF: 'all', expF: 'all', month: null, billCtx: null };
 
   /* ---------- helpers ---------- */
@@ -137,7 +137,7 @@
       D.lists = await C.api(`/shopping_lists?select=id,order_no,list_date,status,sent,vat,total&org_id=eq.${O}&order=list_date.desc,created_at.desc&limit=60`);
       if (U.sub) D.subItems = await C.api(`/shopping_items?select=*&list_id=eq.${U.sub}&order=created_at`);
     }
-    if (U.page === 'overview' || U.page === 'expenses') await loadMonth();
+    if (U.page === 'overview' || U.page === 'expenses' || U.page === 'bills') await loadMonth();
   }
   async function loadMonth() {
     const m = U.month || localDate().slice(0, 7);
@@ -146,6 +146,7 @@
     const next = new Date(y, mo, 1);
     const end = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-01`;
     D.exp = await C.api(`/expenses?select=*&org_id=eq.${C.org.id}&expense_date=gte.${m}-01&expense_date=lt.${end}&order=expense_date.desc`);
+    D.bills = await C.api(`/shopping_lists?select=id,order_no,list_date,total,vat,status,closed_at&org_id=eq.${C.org.id}&status=eq.completed&list_date=gte.${m}-01&list_date=lt.${end}&order=list_date.desc,closed_at.desc`);
     if (U.page === 'overview') D.watch = await C.rpc('price_watch', { p_org: C.org.id });
   }
   async function refresh() {
@@ -252,7 +253,7 @@
     const t = totals(items, !!L.vat);
     const rows = groupList(items, i => `<div class="li"><div class="grow"><b>${esc(i.name)}</b><div class="muted">${qtyTxt(i.qty)} ${esc(i.unit)}</div></div>
       <div>${i.actual == null ? '<span class="muted">รอลงราคา</span>' : fmt(i.actual)}</div></div>`);
-    return `<h2>สรุปบิล · ${esc(L.order_no || L.list_date)}</h2>${rows || '<p class="muted">ยังไม่มีรายการ</p>'}
+    return `<h2>สรุปบิล · ${esc(L.order_no || L.list_date)}</h2><div class="bill-list">${rows || '<p class="muted">ยังไม่มีรายการ</p>'}</div>
       <div class="sumrow"><span>ยอดก่อนภาษี</span><b>${fmt(t.sub)}</b></div>
       <div class="sumrow"><span>${L.vat ? 'VAT 7%' : 'ไม่มี VAT'}</span><b>${L.vat ? fmt(t.vat) : '-'}</b></div>
       <div class="sumrow big"><span>ยอดรวม</span><b>${fmt(t.total)}</b></div>`;
@@ -526,15 +527,43 @@ function makePdf(jpegBytes, W, H){
       ${rows}
       <div class="bottombar"><button class="ghost" data-act="histBill" data-id="${L.id}">ดูบิล / PDF</button></div>`;
   }
+  const dmy = s => { const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
+  // days of the month that have completed bills, newest first, with bill counts
+  function daysWithBills() {
+    const bills = D.bills || [];
+    const days = [...new Set(bills.map(b => b.list_date))].sort().reverse();
+    return days.map(d => [d, bills.filter(b => b.list_date === d).length]);
+  }
+  function pickDay() {
+    const days = daysWithBills().map(([d]) => d);
+    if (!days.includes(U.expDay)) U.expDay = days[0] || null;
+    return U.expDay;
+  }
+  // รายจ่าย: the selected day's items only; the day pill opens a picker
   function pgExpenses() {
-    const list = D.exp.filter(e => U.expF === 'all' || (U.expF === 'public' ? e.visibility === 'public' : e.visibility === 'private'));
+    const day = pickDay();
     const f = [['all', 'ทั้งหมด'], ['public', 'สาธารณะ'], ['private', 'ส่วนกลาง (ลับ)']];
+    const dayExp = D.exp.filter(e => e.expense_date === day && (U.expF === 'all' || (U.expF === 'public' ? e.visibility === 'public' : e.visibility === 'private')));
     return `${monthPills()}
       <div class="pills">${f.map(([k, l]) => `<button class="${U.expF === k ? 'on' : ''}" data-act="setExpF" data-v="${k}">${l}</button>`).join('')}</div>
-      ${list.length ? list.map(e => `<div class="li"><div class="grow"><b>${esc(e.title)}</b>
-        <div class="muted">${esc(e.expense_date)} · ${esc(e.sub || '')} ${e.visibility === 'private' ? '<span class="tag bad">ลับ</span>' : ''}</div></div>
-        <b>${fmt(e.amount)}</b></div>`).join('') : empty('ไม่มีรายจ่ายในเดือนนี้')}
+      ${day ? `<div class="pills"><button class="on" data-act="dayPick">${dmy(day)} ▾</button></div>` : ''}
+      ${day ? `<div class="card"><div class="grow"><b>รวมวันนี้</b><div class="muted">${dayExp.length} รายการ</div></div><b>${fmt(sumOf(dayExp))}</b></div>` : ''}
+      ${dayExp.length ? dayExp.map(e => `<div class="li"><div class="grow"><b>${esc(e.title)}</b>
+        <div class="muted">${esc(e.sub || '')} ${e.visibility === 'private' ? '<span class="tag bad">ลับ</span>' : ''}</div></div>
+        <b>${fmt(e.amount)}</b></div>`).join('') : empty(day ? 'ไม่มีรายจ่ายในวันนี้' : 'ไม่มีรายจ่ายในเดือนนี้')}
       <div class="bottombar"><button data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
+  }
+  // ประวัติการสั่งซื้อ: every day with bills, each bill opens its summary
+  function pgBills() {
+    const bills = D.bills || [];
+    const days = daysWithBills();
+    if (!bills.length) return `${monthPills()}${empty('ยังไม่มีบิลที่ปิดงานในเดือนนี้')}`;
+    const day = pickDay();
+    return `${monthPills()}
+      <div class="pills">${days.map(([d]) => `<button class="${U.expDay === d ? 'on' : ''}" data-act="setExpDay" data-v="${d}">${dmy(d)}</button>`).join('')}</div>
+      ${bills.filter(b => b.list_date === day).map(b => `<div class="li" data-act="histBill" data-id="${b.id}">
+        <div class="grow"><b>${esc(b.order_no || 'บิล')}</b><div class="muted">${esc(b.list_date)} · ซื้อแล้ว${b.vat ? ' · มี VAT 7%' : ''}</div></div>
+        <b>${fmt(b.total)}</b></div>`).join('')}`;
   }
   function pgProfile() {
     const boss = isBoss();
@@ -559,7 +588,7 @@ function makePdf(jpegBytes, W, H){
     if (!root || !C) return;
     const tabs = TABS[role()] || TABS.requester;
     if (!tabs.some(t => t[0] === U.page)) U.page = tabs[0][0];
-    const pages = { list: pgList, orders: pgOrders, master: pgMaster, market: pgMarket, history: pgHistory, overview: pgOverview, lists: pgLists, expenses: pgExpenses, profile: pgProfile };
+    const pages = { list: pgList, orders: pgOrders, master: pgMaster, market: pgMarket, history: pgHistory, overview: pgOverview, lists: pgLists, expenses: pgExpenses, bills: pgBills, profile: pgProfile };
     const label = (tabs.find(t => t[0] === U.page) || [])[1] || '';
     const title = U.sub ? 'รายละเอียดใบสั่ง' : label;
     const back = U.sub ? `<button class="icon-btn" data-act="back" aria-label="ย้อนกลับ">${ic('back')}</button>` : '';
@@ -647,7 +676,7 @@ function makePdf(jpegBytes, W, H){
     },
     closeList: d => closeAndPrint(d.id),
     histBill: d => {
-      const L = [D.list, ...(D.orders || []), ...D.hist, ...D.lists, ...(D.allOrders || [])].find(x => x && x.id === d.id);
+      const L = [D.list, ...(D.orders || []), ...D.hist, ...D.lists, ...(D.allOrders || []), ...(D.bills || [])].find(x => x && x.id === d.id);
       if (!L) return toast('ไม่พบใบสั่งนี้');
       C.api(`/shopping_items?select=*&list_id=eq.${d.id}&order=created_at`)
         .then(items => openBill(L, items, true))
@@ -658,6 +687,8 @@ function makePdf(jpegBytes, W, H){
     openList: d => go('lists', d.id),
     setMonth: d => { U.month = d.v; go(U.page, null); },
     setExpF: d => { U.expF = d.v; render(); },
+    setExpDay: d => { U.expDay = d.v; closeSheet(); render(); },
+    dayPick: () => sheet(`<h2>เลือกวันที่</h2>${daysWithBills().map(([d, n]) => `<button class="ghost block" data-act="setExpDay" data-v="${d}">${dmy(d)} · ${n} บิล</button>`).join('') || '<p class="muted">ยังไม่มีการซื้อในเดือนนี้</p>'}<button class="ghost block" data-act="closeSheet">ปิด</button>`),
     expSheet: () => expSheet(),
     saveExp: () => {
       const opt = document.getElementById('eCat').selectedOptions[0];
