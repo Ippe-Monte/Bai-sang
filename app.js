@@ -78,7 +78,7 @@
   function loginScreen(msg = '') {
     app.innerHTML = `<div class="login">
       <div class="login-top">
-        <img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte">
+        <img class="logo-img" src="assets/logo.png" alt="ใบสั่ง by Monte">
         
         <p class="tagline">สั่งของไว ซื้อครบตามลิสต์ ปิดบิลรายจ่ายจบในที่เดียว</p>
       </div>
@@ -111,7 +111,7 @@
   }
   function forgotScreen(msg = '', ok = false) {
     app.innerHTML = `<div class="login">
-      <div class="login-top"><img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte"><h1 class="login-title">ลืมรหัสผ่าน</h1>
+      <div class="login-top"><img class="logo-img" src="assets/logo.png" alt="ใบสั่ง by Monte"><h1 class="login-title">ลืมรหัสผ่าน</h1>
       <p class="tagline">กรอกอีเมลที่ใช้สมัคร ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้</p></div>
       <div class="login-card">
         <input class="in" id="fEm" type="email" placeholder="อีเมล" autocomplete="email">
@@ -133,7 +133,7 @@
   }
   function resetScreen(token) {
     app.innerHTML = `<div class="login">
-      <div class="login-top"><img class="logo-img" src="assets/logo.jpg" alt="ใบสั่ง by Monte"><h1 class="login-title">ตั้งรหัสผ่านใหม่</h1></div>
+      <div class="login-top"><img class="logo-img" src="assets/logo.png" alt="ใบสั่ง by Monte"><h1 class="login-title">ตั้งรหัสผ่านใหม่</h1></div>
       <div class="login-card">
         ${pwField('id="rPw" placeholder="รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password"')}
         ${pwField('id="rPw2" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password"')}

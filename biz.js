@@ -474,8 +474,11 @@ function makePdf(jpegBytes, W, H){
     return out;
   }
   const monthLabel = m => { const [y, mo] = m.split('-').map(Number); return `${TH_MONTH[mo - 1]} ${y}`; };
+  // only the selected month is shown; the sort icon opens the month list
+  const SORT_IC = '<svg width="11" height="14" viewBox="0 0 12 14" aria-hidden="true" style="margin-left:6px;vertical-align:-2px"><path d="M6 1l4.5 5.5h-9z" fill="currentColor"/><path d="M6 13l4.5-5.5h-9z" fill="currentColor"/></svg>';
   function monthPills() {
-    return `<div class="pills">${monthList().map(m => `<button class="${U.month === m ? 'on' : ''}" data-act="setMonth" data-v="${m}">${monthLabel(m)}</button>`).join('')}</div>`;
+    const m = U.month || localDate().slice(0, 7);
+    return `<div class="pills"><button class="on" data-act="monthPick">${monthLabel(m)}${SORT_IC}</button></div>`;
   }
   function pgOverview() {
     const pub = sumOf(D.exp.filter(e => e.visibility === 'public'));
@@ -685,7 +688,8 @@ function makePdf(jpegBytes, W, H){
     pdf: () => downloadBill(),
     printBill: () => printBill(),
     openList: d => go('lists', d.id),
-    setMonth: d => { U.month = d.v; go(U.page, null); },
+    setMonth: d => { U.month = d.v; closeSheet(); go(U.page, null); },
+    monthPick: () => sheet(`<h2>เลือกเดือน</h2>${monthList().map(m => `<button class="${U.month === m ? 'block' : 'ghost block'}" data-act="setMonth" data-v="${m}">${monthLabel(m)}</button>`).join('')}<button class="ghost block" data-act="closeSheet">ปิด</button>`),
     setExpF: d => { U.expF = d.v; render(); },
     setExpDay: d => { U.expDay = d.v; closeSheet(); render(); },
     dayPick: () => sheet(`<h2>เลือกวันที่</h2>${daysWithBills().map(([d, n]) => `<button class="ghost block" data-act="setExpDay" data-v="${d}">${dmy(d)} · ${n} บิล</button>`).join('') || '<p class="muted">ยังไม่มีการซื้อในเดือนนี้</p>'}<button class="ghost block" data-act="closeSheet">ปิด</button>`),
