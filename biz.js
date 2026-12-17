@@ -51,7 +51,7 @@
 
   let C = null;                       // context from app.js
   let bound = false;
-  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [], bills: [], members: [], invites: [], newCode: null };
+  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [], bills: [], members: [], invites: [], newCode: null, listStats: {} };
   const TEAM_ROLE = { owner: 'เจ้าของ', admin: 'แอดมิน', requester: 'แม่ครัว (ผู้สั่งซื้อ)', buyer: 'คนไปซื้อของ' };
   const U = { page: 'list', sub: null, q: '', mainF: 'ทั้งหมด', stF: 'all', expF: 'all', month: null, billCtx: null };
 
@@ -136,6 +136,9 @@
     }
     if (U.page === 'lists') {
       D.lists = await C.api(`/shopping_lists?select=id,order_no,list_date,status,sent,vat,total&org_id=eq.${O}&order=list_date.desc,created_at.desc&limit=60`);
+      const stats = await C.api(`/shopping_items?select=list_id,checked&org_id=eq.${O}&limit=5000`);
+      D.listStats = {};
+      stats.forEach(i => { const s = D.listStats[i.list_id] || (D.listStats[i.list_id] = { n: 0, c: 0 }); s.n++; if (i.checked) s.c++; });
       if (U.sub) D.subItems = await C.api(`/shopping_items?select=*&list_id=eq.${U.sub}&order=created_at`);
     }
     if (U.page === 'team') {
@@ -517,14 +520,26 @@ function makePdf(jpegBytes, W, H){
       <h2>ราคาที่ขยับจากราคาตั้งต้น</h2>${watch}
       <div class="bottombar"><button class="ghost" data-act="expSheet">+ บันทึกรายจ่ายลับ</button></div>`;
   }
+  // status light: blue = closed, green = everything bought but not closed, amber = still buying
+  const LIGHT = { closed: ['#38bdf8', 'ปิดแล้ว'], bought: ['#22c55e', 'ซื้อแล้ว รอลงราคา'], buying: ['#f59e0b', 'รอซื้อ'] };
+  function lightOf(l) {
+    if (l.status === 'completed') return LIGHT.closed;
+    const s = D.listStats[l.id] || { n: 0, c: 0 };
+    return s.n > 0 && s.c === s.n ? LIGHT.bought : LIGHT.buying;
+  }
+  const lamp = c => `<span class="lamp" style="--c:${c}" aria-hidden="true"></span>`;
   function pgLists() {
     if (U.sub) return listDetail();
     // owner and admin see sent orders only; the kitchen's unsent draft stays with the requester
     const list = isBoss() ? D.lists.filter(l => l.sent) : D.lists;
     if (!list.length) return empty('ยังไม่มีใบสั่ง');
-    return list.map(l => `<div class="li" data-act="openList" data-id="${l.id}">
-      <div class="grow"><b>${esc(l.order_no || l.list_date)}</b><div class="muted">${esc(l.list_date)} · ${!l.sent ? 'ร่าง' : l.status === 'open' ? 'รอซื้อ' : 'ซื้อแล้ว'}</div></div>
-      ${l.status === 'completed' ? `<b>${fmt(l.total)}</b>` : ''}</div>`).join('');
+    const legend = `<div class="legend">${Object.values(LIGHT).map(([c, t]) => `<span>${lamp(c)}${t}</span>`).join('')}</div>`;
+    return legend + list.map(l => {
+      const [c, label] = l.sent ? lightOf(l) : ['#94a3b8', 'ร่าง'];
+      return `<div class="li" data-act="openList" data-id="${l.id}">
+      <div class="grow"><b>${esc(l.order_no || l.list_date)}</b><div class="muted">${esc(l.list_date)} · ${label}</div></div>
+      ${l.status === 'completed' ? `<b>${fmt(l.total)}</b>` : ''}${l.sent ? lamp(c) : ''}</div>`;
+    }).join('');
   }
   function listDetail() {
     const L = D.lists.find(x => x.id === U.sub);
