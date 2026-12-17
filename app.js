@@ -225,17 +225,19 @@
       return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}</div>`;
     }).join('');
     const invites = S.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
-    shell(`<button class="ghost" id="btnBack">← กลับหน้าหลัก</button>
-      <div class="card">
+    shell(`<div class="team-wrap">
+      <div class="team-full"><button class="ghost" id="btnBack">← กลับหน้าหลัก</button></div>
+      <div class="team-full card">
         <h2>${esc(S.current.organizations.name)}</h2>
         <div class="muted">บทบาทของคุณ: ${esc(ROLE[S.current.role] || '')}</div>
         ${orgs}
       </div>
-      ${boss ? `<div class="card"><h2>ทีม (${S.members.length})</h2>${members}</div>
-        <div class="card"><h2>เชิญสมาชิก</h2><p class="muted">สร้างรหัสให้ผู้ถูกเชิญ แล้วกรอกที่หน้า “เข้าร่วมด้วยรหัสเชิญ” หลังจากนั้นกำหนดบทบาทที่รายชื่อด้านบน</p>
+      ${boss ? `<div class="card team-card"><h2>ทีม (${S.members.length})</h2>${members}</div>
+        <div class="card team-card"><h2>เชิญสมาชิก</h2><p class="muted">สร้างรหัสให้ผู้ถูกเชิญ แล้วกรอกที่หน้า “เข้าร่วมด้วยรหัสเชิญ” หลังจากนั้นกำหนดบทบาทที่รายชื่อด้านบน</p>
         <button id="btnInvite">สร้างรหัสเชิญ</button><div id="newCode"></div><h2>รหัสที่ใช้ได้</h2>${invites}</div>` :
-        `<div class="card"><p>หน้าจอของ${esc(ROLE[S.current.role])} กำลังอยู่ในขั้นตอนถัดไป (เฟส 2)</p></div>`}
-      <div class="card"><button class="ghost" id="btnOut">ออกจากระบบ</button></div>`);
+        `<div class="card team-full"><p>หน้าจอของ${esc(ROLE[S.current.role])} กำลังอยู่ในขั้นตอนถัดไป (เฟส 2)</p></div>`}
+      <div class="card team-full"><button class="ghost" id="btnOut">ออกจากระบบ</button></div>
+    </div>`);
     if (boss) {
       document.getElementById('btnInvite').onclick = async () => {
         try { const code = await rpc('create_invite', { p_org: S.current.org_id }); document.getElementById('newCode').innerHTML = `<div class="card"><b>${esc(code)}</b></div>`; await start(); }
