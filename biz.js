@@ -51,7 +51,8 @@
 
   let C = null;                       // context from app.js
   let bound = false;
-  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [], bills: [] };
+  const D = { list: null, items: [], master: [], prices: {}, lists: [], subItems: [], hist: [], exp: [], watch: [], cats: [], orders: [], allOrders: [], openItems: [], bills: [], members: [], invites: [], newCode: null };
+  const TEAM_ROLE = { owner: 'เจ้าของ', admin: 'แอดมิน', requester: 'แม่ครัว (ผู้สั่งซื้อ)', buyer: 'คนไปซื้อของ' };
   const U = { page: 'list', sub: null, q: '', mainF: 'ทั้งหมด', stF: 'all', expF: 'all', month: null, billCtx: null };
 
   /* ---------- helpers ---------- */
@@ -136,6 +137,10 @@
     if (U.page === 'lists') {
       D.lists = await C.api(`/shopping_lists?select=id,order_no,list_date,status,sent,vat,total&org_id=eq.${O}&order=list_date.desc,created_at.desc&limit=60`);
       if (U.sub) D.subItems = await C.api(`/shopping_items?select=*&list_id=eq.${U.sub}&order=created_at`);
+    }
+    if (U.page === 'team') {
+      D.members = await C.api(`/memberships?select=user_id,display_name,role&org_id=eq.${O}&order=joined_at`);
+      D.invites = await C.api(`/invites?select=code,expires_at&org_id=eq.${O}&used_at=is.null&order=created_at.desc`);
     }
     if (U.page === 'overview' || U.page === 'expenses' || U.page === 'bills') await loadMonth();
   }
@@ -568,6 +573,44 @@ function makePdf(jpegBytes, W, H){
         <div class="grow"><b>${esc(b.order_no || 'บิล')}</b><div class="muted">${esc(b.list_date)} · ซื้อแล้ว${b.vat ? ' · มี VAT 7%' : ''}</div></div>
         <b>${fmt(b.total)}</b></div>`).join('')}`;
   }
+  /* ---------- team and invites (owner/admin) ---------- */
+  function pgTeam() {
+    const orgs = (C.memberships || []).length > 1
+      ? `<select class="small" data-switch-org>${C.memberships.map(m => `<option value="${m.org_id}" ${m.org_id === C.org.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : '';
+    const members = D.members.map(m => {
+      const isMe = m.user_id === C.userId;
+      const action = (m.role !== 'owner' && !isMe)
+        ? `<select class="small" data-set-role="${m.user_id}"><option value="">— ยังไม่กำหนด —</option>${['requester', 'buyer', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${TEAM_ROLE[r]}</option>`).join('')}</select>` : '';
+      const label = m.role ? TEAM_ROLE[m.role] : '<span class="tag warn">รอกำหนดบทบาท</span>';
+      return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}</div>`;
+    }).join('') || '<p class="muted">ยังไม่มีสมาชิก</p>';
+    const invites = D.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
+    return `<div class="team-wrap">
+      <div class="card team-full"><div class="grow"><b>${esc(C.org.name)}</b><div class="muted">บทบาทของคุณ: ${esc(ROLE_LABEL[role()] || role())}</div></div>${orgs}</div>
+      <div class="card team-card"><h2>ทีม (${D.members.length})</h2>${members}</div>
+      <div class="card team-card"><h2>เชิญสมาชิก</h2><p class="muted">สร้างรหัสให้ผู้ถูกเชิญ แล้วกรอกที่หน้า “เข้าร่วมด้วยรหัสเชิญ” หลังจากนั้นกำหนดบทบาทที่รายชื่อด้านซ้าย</p>
+        <button class="block" data-act="createInvite">สร้างรหัสเชิญ</button>
+        ${D.newCode ? `<div class="card" style="margin-top:10px"><b>${esc(D.newCode)}</b></div>` : ''}
+        <h2>รหัสที่ใช้ได้</h2>${invites}</div>
+    </div>`;
+  }
+  // role and organisation pickers use change events, so they are wired after each render
+  function bindTeam() {
+    const root = document.getElementById('biz'); if (!root) return;
+    root.querySelectorAll('select[data-set-role]').forEach(sel => sel.onchange = () => {
+      if (!sel.value) return;
+      run(() => C.rpc('set_member_role', { p_org: C.org.id, p_user: sel.dataset.setRole, p_role: sel.value }), 'กำหนดบทบาทแล้ว');
+    });
+    root.querySelectorAll('select[data-switch-org]').forEach(sel => sel.onchange = () => C.switchOrg(sel.value));
+  }
+  async function createInvite() {
+    try {
+      D.newCode = await C.rpc('create_invite', { p_org: C.org.id });
+      toast('สร้างรหัสเชิญแล้ว');
+    } catch (e) { toast(e.message || 'สร้างรหัสเชิญไม่สำเร็จ'); }
+    await refresh();
+    render();
+  }
   function pgProfile() {
     const boss = isBoss();
     const rowIc = (n, title, sub, act, extra = '') => `<button class="menu-row" data-act="${act}"><span class="ic-chip">${ic(n, '', 18)}</span>
@@ -590,19 +633,21 @@ function makePdf(jpegBytes, W, H){
     const root = document.getElementById('app');
     if (!root || !C) return;
     const tabs = TABS[role()] || TABS.requester;
-    if (!tabs.some(t => t[0] === U.page)) U.page = tabs[0][0];
-    const pages = { list: pgList, orders: pgOrders, master: pgMaster, market: pgMarket, history: pgHistory, overview: pgOverview, lists: pgLists, expenses: pgExpenses, bills: pgBills, profile: pgProfile };
-    const label = (tabs.find(t => t[0] === U.page) || [])[1] || '';
+    if (!tabs.some(t => t[0] === U.page) && U.page !== 'team') U.page = tabs[0][0];
+    const pages = { list: pgList, orders: pgOrders, master: pgMaster, market: pgMarket, history: pgHistory, overview: pgOverview, lists: pgLists, expenses: pgExpenses, bills: pgBills, profile: pgProfile, team: pgTeam };
+    const navOn = U.page === 'team' ? 'profile' : U.page;
+    const label = U.page === 'team' ? 'ทีมและการเชิญ' : ((tabs.find(t => t[0] === U.page) || [])[1] || '');
     const title = U.sub ? 'รายละเอียดใบสั่ง' : label;
-    const back = U.sub ? `<button class="icon-btn" data-act="back" aria-label="ย้อนกลับ">${ic('back')}</button>` : '';
+    const back = (U.sub || U.page === 'team') ? `<button class="icon-btn" data-act="back" aria-label="ย้อนกลับ">${ic('back')}</button>` : '';
     root.innerHTML = `<div class="biz" id="biz">
       <div class="biz-hd"><span class="biz-logo">${ic('store', '', 18)}</span>
         <div class="grow"><b>${esc(C.org.name)}</b><small>${esc(ROLE_LABEL[role()] || role())}</small></div><span class="ver">${VER}</span></div>
       <div class="pagebar">${back}<h1>${esc(title)}</h1></div>
       ${(pages[U.page] || pgProfile)()}
       <nav class="bottom" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id, l, icn]) =>
-        `<button class="${U.page === id ? 'on' : ''}" data-act="tab" data-page="${id}">${ic(icn)}<span>${l}</span></button>`).join('')}</nav>
+        `<button class="${navOn === id ? 'on' : ''}" data-act="tab" data-page="${id}">${ic(icn)}<span>${l}</span></button>`).join('')}</nav>
     </div>`;
+    bindTeam();
     window.scrollTo(0, 0);
   }
   async function go(page, sub = null) {
@@ -614,7 +659,10 @@ function makePdf(jpegBytes, W, H){
   /* ---------- actions ---------- */
   const ACT = {
     tab: d => { U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.q = ''; go(d.page, null); },
-    back: () => go(U.page, null),
+    back: () => go(U.page === 'team' ? 'profile' : U.page, null),
+    openTeam: () => { D.newCode = null; go('team', null); },
+    createInvite: () => createInvite(),
+    switchOrg: d => C.switchOrg(d.v),
     closeSheet: () => closeSheet(),
     quickAdd: d => run(() => C.rpc('add_list_item', { p_org: C.org.id, p_master: d.id, p_name: null, p_main: null, p_sub: null, p_unit: null, p_qty: 1 }), 'เพิ่มลงใบสั่งแล้ว'),
     addSheet: d => addSheet(d.id),
@@ -712,7 +760,6 @@ function makePdf(jpegBytes, W, H){
         ? C.rpc('update_master_item', { p_id: d.id, ...p })
         : C.rpc('add_master_item', { p_org: C.org.id, ...p }), 'บันทึกสินค้าแล้ว');
     },
-    openTeam: () => C.openTeam(),
     catSheet: () => catSheet(),
     catAdd: () => run(() => C.rpc('add_category', { p_org: C.org.id, p_name: val('cat-new').trim() }), 'เพิ่มหมวดแล้ว'),
     catSave: d => run(() => C.rpc('update_category', { p_id: d.id, p_name: val('cat-' + d.id).trim(), p_sort: null, p_archived: null }), 'บันทึกชื่อหมวดแล้ว'),

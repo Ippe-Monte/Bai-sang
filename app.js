@@ -305,7 +305,9 @@
       // business screens (phase 2): requester, buyer, owner/admin
       const ctx = {
         org: { id: S.current.org_id, name: S.current.organizations.name, role: S.current.role, displayName: S.current.display_name },
-        api, rpc, signOut: () => signOut(), reload: () => start(), openTeam: () => homeScreen(), userEmail: S.user.email || '', raw: JSON.stringify(S.current)
+        api, rpc, signOut: () => signOut(), reload: () => start(), openTeam: () => homeScreen(), userEmail: S.user.email || '', userId: S.user.id, raw: JSON.stringify(S.current),
+        memberships: S.memberships.map(m => ({ org_id: m.org_id, name: m.organizations.name })),
+        switchOrg: orgId => { S.current = S.memberships.find(m => m.org_id === orgId); start(); }
       };
       return window.BIZ.open(ctx);
     } catch (e) {
