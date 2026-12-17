@@ -179,3 +179,7 @@ body[data-theme=dark] .ic-chip{color:#93c5fd}
 .deco{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.10;color:var(--ink);overflow:hidden}
 .deco svg{width:100%;height:100%;display:block}
 .biz{position:relative;z-index:1}
+
+.biz-logo.has-img{padding:0;overflow:hidden;border:0}
+.biz-logo.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+button.biz-logo{cursor:pointer}

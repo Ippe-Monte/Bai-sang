@@ -694,7 +694,7 @@ function makePdf(jpegBytes, W, H){
     const title = U.sub ? 'รายละเอียดใบสั่ง' : label;
     const back = (U.sub || U.page === 'team') ? `<button class="icon-btn" data-act="back" aria-label="ย้อนกลับ">${ic('back')}</button>` : '';
     root.innerHTML = `<div class="deco" aria-hidden="true"><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${DECO_SVG}</svg></div><div class="biz" id="biz">
-      <div class="biz-hd"><span class="biz-logo">${ic('store', '', 18)}</span>
+      <div class="biz-hd"><button class="biz-logo${C.avatar ? ' has-img' : ''}" data-act="tab" data-page="profile" aria-label="โปรไฟล์">${C.avatar ? `<img src="${C.avatar}" alt="">` : ic('store', '', 18)}</button>
         <div class="grow"><b>${esc(C.org.name)}</b><small>${esc(ROLE_LABEL[role()] || role())}</small></div><span class="ver">${VER}</span></div>
       <div class="pagebar">${back}<h1>${esc(title)}</h1></div>
       ${(pages[U.page] || pgProfile)()}
