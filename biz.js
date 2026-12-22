@@ -602,8 +602,8 @@ function makePdf(jpegBytes, W, H){
         ? `<select class="small" data-set-role="${m.user_id}"><option value="">— ยังไม่กำหนด —</option>${['requester', 'buyer', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${TEAM_ROLE[r]}</option>`).join('')}</select>` : '';
       const label = m.role ? TEAM_ROLE[m.role] : '<span class="tag warn">รอกำหนดบทบาท</span>';
       const canRemove = !isMe && m.role !== 'owner' && (role() === 'owner' || role() === 'admin');
-      const removeBtn = canRemove ? `<button class="ghost danger sm" data-act="removeMember" data-id="${m.user_id}" data-name="${esc(m.display_name || 'สมาชิก')}">ลบออก</button>` : '';
-      return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}${removeBtn}</div>`;
+      const removeBtn = canRemove ? `<button class="ghost danger small" data-act="removeMember" data-id="${m.user_id}" data-name="${esc(m.display_name || 'สมาชิก')}">ลบออก</button>` : '';
+      return `<div class="row mem-row"><div class="mem-info"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${(action || removeBtn) ? `<div class="mem-act">${action}${removeBtn}</div>` : ''}</div>`;
     }).join('') || '<p class="muted">ยังไม่มีสมาชิก</p>';
     const invites = D.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
     return `<div class="team-wrap">
