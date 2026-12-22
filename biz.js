@@ -601,7 +601,9 @@ function makePdf(jpegBytes, W, H){
       const action = (m.role !== 'owner' && !isMe)
         ? `<select class="small" data-set-role="${m.user_id}"><option value="">— ยังไม่กำหนด —</option>${['requester', 'buyer', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${TEAM_ROLE[r]}</option>`).join('')}</select>` : '';
       const label = m.role ? TEAM_ROLE[m.role] : '<span class="tag warn">รอกำหนดบทบาท</span>';
-      return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}</div>`;
+      const canRemove = !isMe && m.role !== 'owner' && (role() === 'owner' || role() === 'admin');
+      const removeBtn = canRemove ? `<button class="ghost danger sm" data-act="removeMember" data-id="${m.user_id}" data-name="${esc(m.display_name || 'สมาชิก')}">ลบออก</button>` : '';
+      return `<div class="row"><div class="grow"><b>${esc(m.display_name || 'สมาชิก')}${isMe ? ' (คุณ)' : ''}</b><div class="muted">${m.role ? label : ''}</div>${m.role ? '' : label}</div>${action}${removeBtn}</div>`;
     }).join('') || '<p class="muted">ยังไม่มีสมาชิก</p>';
     const invites = D.invites.map(i => `<div class="row"><b class="grow">${esc(i.code)}</b><span class="muted">หมดอายุ ${new Date(i.expires_at).toLocaleDateString('th-TH')}</span></div>`).join('') || '<p class="muted">ยังไม่มีรหัสเชิญที่ใช้ได้</p>';
     return `<div class="team-wrap">
@@ -828,6 +830,17 @@ function makePdf(jpegBytes, W, H){
       });
     },
     removeAvatar: () => saveAvatar(''),
+    removeMember: d => sheet(`<h2>ลบ ${esc(d.name)} ออกจากทีม?</h2><p class="muted">ผู้นี้จะเข้าแอปของร้านไม่ได้อีก ประวัติการสั่งซื้อและรายจ่ายยังคงอยู่</p>
+      <div class="stack"><button class="block danger" data-act="doRemoveMember" data-id="${d.id}">ลบออกจากทีม</button><button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`),
+    doRemoveMember: d => run(() => C.rpc('remove_member', { p_org: C.org.id, p_user: d.id }), 'ลบสมาชิกแล้ว'),
+    deleteShopSheet: () => sheet(`<h2>ลบร้านถาวร?</h2><p class="muted">ข้อมูลทั้งหมดของร้าน (ใบสั่ง รายจ่าย สินค้า ทีม) จะหายไปและกู้คืนไม่ได้ ถ้าแน่ใจ พิมพ์ชื่อร้าน <b>${esc(C.org.name)}</b> ด้านล่าง</p>
+      <input id="delName" placeholder="พิมพ์ชื่อร้านให้ตรงทุกตัวอักษร">
+      <div class="stack"><button class="block danger" data-act="doDeleteShop">ลบร้านถาวร</button><button class="ghost block" data-act="closeSheet">ยกเลิก</button></div>`),
+    doDeleteShop: async () => {
+      try { await C.rpc('delete_org', { p_org: C.org.id, p_name: val('delName') }); }
+      catch (e) { return toast(e.message || 'ลบร้านไม่สำเร็จ'); }
+      closeSheet(); toast('ลบร้านแล้ว'); await C.reload();
+    },
     companySheet: async () => {
       let o = {};
       try { o = (await C.api(`/organizations?select=name,type,phone,address&id=eq.${C.org.id}`))[0] || {}; }
@@ -842,6 +855,7 @@ function makePdf(jpegBytes, W, H){
         <div class="stack">
           <button class="block" data-act="saveCompany">บันทึกโปรไฟล์</button>
           <button class="ghost block" data-act="openTeam">จัดการทีมและการเชิญ</button>
+          ${role() === 'owner' ? '<button class="ghost block danger" data-act="deleteShopSheet">ลบร้านถาวร</button>' : ''}
           <button class="ghost block" data-act="closeSheet">ยกเลิก</button>
         </div>`);
     },
