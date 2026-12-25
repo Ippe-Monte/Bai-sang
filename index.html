@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="var(--brand)">
-<title>ใบสั่ง (BaiSang) by Monte · V.1.19.01</title>
+<meta name="theme-color" content="#4E7A59">
+<title>ใบสั่ง (BaiSang) by Monte · V.1.20.00</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/logo.png">
 <link rel="shortcut icon" href="assets/logo.png">
@@ -70,6 +70,19 @@
   .forgot{text-align:right;margin:-4px 0 0}
   .forgot .linkish{font-size:13px;font-weight:600}
   .login-ver{font-size:13px;color:var(--ink);text-align:center;margin-top:10px}
+  /* splash: shown on first load and while business data loads */
+  .splash{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;overflow:hidden;background:radial-gradient(120% 70% at 85% 0%,#FBF3D2 0%,rgba(251,243,210,0) 60%),radial-gradient(90% 60% at 0% 100%,#DFEBD8 0%,rgba(223,235,216,0) 70%),var(--bg)}
+  .splash.inline{position:relative;inset:auto;min-height:60vh;z-index:auto}
+  .splash .deco{position:absolute;inset:0;width:100%;height:100%;color:var(--brand);opacity:.10;pointer-events:none}
+  .splash .sp-tile{position:relative;width:min(44vw,168px);aspect-ratio:1/1;border-radius:34px;background:#fff;box-shadow:0 18px 40px rgba(47,86,62,.22),0 2px 6px rgba(47,86,62,.12);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;animation:spIn .6s ease both}
+  .splash .sp-tile img{width:100%;height:100%;object-fit:contain;display:block}
+  .splash .sp-name{position:relative;font-weight:800;font-size:22px;color:var(--ink);margin:0;animation:spIn .6s .08s ease both}
+  .splash .sp-sub{position:relative;font-size:13px;color:var(--muted);margin:-10px 0 0;animation:spIn .6s .14s ease both}
+  .splash .sp-bar{position:relative;width:min(56vw,200px);height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+  .splash .sp-bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brass));animation:spRun 1.2s ease-in-out infinite}
+  @keyframes spIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes spRun{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  @media (prefers-reduced-motion:reduce){.splash *{animation:none!important}}
   .mem-row{flex-direction:column;align-items:stretch;gap:8px;text-align:left}
   .mem-info{min-width:0;overflow-wrap:anywhere}
   .mem-act{display:flex;gap:8px;align-items:center}
@@ -79,7 +92,8 @@
 </head>
 <body>
 <button id="installBtn" class="install-btn" type="button" hidden>ติดตั้งแอป</button>
-<div id="app"></div>
+<div id="app"><div class="splash"><div class="deco" aria-hidden="true"><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M120 820c60-160 180-240 320-200 40-120 160-170 260-120 30-90 120-120 200-70-40 120-150 210-290 200-80 110-220 150-370 120-60 20-90 40-120 70z"/><path d="M120 820c110-60 200-110 300-160"/><path d="M700 260c50 20 90 70 80 140-60 0-100-40-120-100 0-20 10-30 40-40z"/><path d="M770 300l-40 50"/><ellipse cx="260" cy="200" rx="110" ry="50" transform="rotate(-20 260 200)"/><path d="M180 220c40-30 80-40 120-36"/><path d="M820 720c40-40 90-50 130-30-10 40-50 70-120 70z"/><path d="M560 880c-40-40-30-80 10-100 40 0 70 30 80 60"/><circle cx="520" cy="560" r="60"/><path d="M490 520c10 20 50 40 70 60"/></svg></div><div class="sp-tile"><img src="assets/logo.png" alt=""></div><p class="sp-name">ใบสั่ง</p><p class="sp-sub">สั่งของไว ซื้อครบตามลิสต์</p><div class="sp-bar"></div></div></div>
+<script>window.BS_SPLASH="<div class=\"splash\"><div class=\"deco\" aria-hidden=\"true\"><svg viewBox=\"0 0 1000 1000\" preserveAspectRatio=\"xMidYMid slice\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" aria-hidden=\"true\"><path d=\"M120 820c60-160 180-240 320-200 40-120 160-170 260-120 30-90 120-120 200-70-40 120-150 210-290 200-80 110-220 150-370 120-60 20-90 40-120 70z\"/><path d=\"M120 820c110-60 200-110 300-160\"/><path d=\"M700 260c50 20 90 70 80 140-60 0-100-40-120-100 0-20 10-30 40-40z\"/><path d=\"M770 300l-40 50\"/><ellipse cx=\"260\" cy=\"200\" rx=\"110\" ry=\"50\" transform=\"rotate(-20 260 200)\"/><path d=\"M180 220c40-30 80-40 120-36\"/><path d=\"M820 720c40-40 90-50 130-30-10 40-50 70-120 70z\"/><path d=\"M560 880c-40-40-30-80 10-100 40 0 70 30 80 60\"/><circle cx=\"520\" cy=\"560\" r=\"60\"/><path d=\"M490 520c10 20 50 40 70 60\"/></svg></div><div class=\"sp-tile\"><img src=\"assets/logo.png\" alt=\"\"></div><p class=\"sp-name\">\u0e43\u0e1a\u0e2a\u0e31\u0e48\u0e07</p><p class=\"sp-sub\">\u0e2a\u0e31\u0e48\u0e07\u0e02\u0e2d\u0e07\u0e44\u0e27 \u0e0b\u0e37\u0e49\u0e2d\u0e04\u0e23\u0e1a\u0e15\u0e32\u0e21\u0e25\u0e34\u0e2a\u0e15\u0e4c</p><div class=\"sp-bar\"></div></div>";</script>
 <script src="config.js"></script>
 <script src="biz.js"></script>
 <script src="app.js"></script>

@@ -911,7 +911,7 @@ function makePdf(jpegBytes, W, H){
     U.page = (TABS[role()] || TABS.requester)[0][0];
     U.sub = null; U.q = ''; U.stF = 'all'; U.mainF = 'ทั้งหมด'; U.expF = 'all';
     const root = document.getElementById('app');
-    root.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+    root.innerHTML = window.BS_SPLASH ? window.BS_SPLASH.replace('class="splash"', 'class="splash inline"') : '<div class="empty">กำลังโหลด…</div>';
     try {
       await load(); await pageData(); render();
     } catch (e) {
