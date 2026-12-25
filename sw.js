@@ -1,7 +1,7 @@
 // Service worker for ใบสั่ง. Network-first for the app's own files (so a new release is picked up
 // as soon as the device is online), cache as an offline fallback. Cross-origin calls (Neon Auth,
 // Data API, fonts) are never cached.
-const CACHE = 'baisang-shell-v1';
+const CACHE = 'baisang-shell-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'biz.js', 'config.js', 'assets/biz.css', 'assets/bg.jpg', 'assets/logo.jpg', 'manifest.json'];
 
 self.addEventListener('install', e => {
